@@ -1,0 +1,1088 @@
+@name Mech Base
+@inputs ZMIn ZMOut [CamAng]:angle CamAimPos:vector [Seat Base Pelvis LHip RHip LThigh RThigh LFoot RFoot]:entity
+@inputs [Gun_Right Gun_Left Gun_Right_Ent Gun_Left_Ent]:entity
+@inputs [Shoulder_Base_1 Shoulder_Base_2 Shoulder_Base_3 Shoulder_Base_4]:entity
+@outputs [RHeight LHeight]:vector
+@outputs Cam_Hold:angle ZMState CamFOV CamFilter:array Active CamDist [CamPos]:vector FireLeft FireRight BoostPowerVal FX
+@outputs ShoulderMode FireShoulder FireShoulder1 FireShoulder2 FireShoulder3 FireShoulder4 FireShoulderLeft FireShoulderRight
+@outputs W A S D
+@persist Vydyj Tivia Glefn ZMState CamDist CamFOV Suihm:array CamFilter:array
+@persist [Kcnze Layig Ekcji CamPos LHeight RHeight Cthxn Geemu Eclxa Igwtm Gbimv Qcclt Pwdal Lwsur]:vector Nizej Lbvtf Ckdya Sxnpz Csmsk Vrfqm Cctfw Taapp Hpplt Spfap Lgrpa Pylfr Wfjqm Fwfmp Tqjgj Klzkf Lefnp [Cam_Hold]:angle
+@persist Dyzms BoostPowerVal Xyagl Uujwy Wslyh Jqfdv Mnmpk Uwyiz Brufv Yaefa Xjwtv Idvwg Wraeu
+@persist ShoulderMode Jnfst Wrciy Sxjhb Zbrbn Gsrcd Jrent Eatan Pwtns Fcktl Mykev Jgdfd Nnvvb Zxurm Ehlxj Ekxzw Zpqvl Qvyhw Fxdvq Izxqd Vtkjt Pmglp
+@persist Tcdgq Jzthf Rcssw Kqwvh Iqmjn Mdvwq Cmfqy Hlwcq Pbknc Hxjaw Wjxwq Sslix
+@persist Qbxsk Wzewy Wkzvt Twvvs Ytlmr Reaex Jakjf Ekdgq Qyliw Fjwbm Lrvqf Plinz Thxtl Stbaq Mutjn Ujddx Ptfcp
+@persist Bublj Txwdg Snqpz Aprtw Dvusf
+@persist Ytjqs Ijyxm Myxif Qswct Xapgh Geaah
+@persist Thskp Wmaiq Wgcmw Trxne Czygi Flnnl Wymba
+@persist Lzujd Azvsb Gzphz Uwpex Tmywv
+@persist Bluet Rmcpq Ikszb Zetux Bvnqi Xspuv Evduj Zckdm Qburq Pwusm
+@persist Chhrj Nfnqa Vdkwa Ckbvi Whnkg Hxynl Sljds
+@persist Qehhc Zzcyv Cpmcb
+@persist Wuygu Uzfex
+@trigger ZMIn ZMOut
+
+# ============================================================
+# LOCK
+# 1. Compute sha256 of your SteamID64 (17 digits, e.g. 7656119...).
+# 2. Replace AUTHOR_HASH_HERE below with that 64-char hash.
+# 3. While the placeholder is present the chip refuses to run.
+# Only the matching Steam account can use the chip; anyone else
+# gets ERR 0x51 and the chip stops itself.
+# ============================================================
+@persist SlotB:table
+if(first() | duped()){ SlotB = table("AUTHOR_HASH_HERE" = 1) }
+if(SlotB:exists("AUTHOR_HASH_HERE")){ error("LOCK NOT SET") }
+if(!SlotB:exists(hashSHA256(owner():steamID64()))){ error("ERR 0x51") }
+
+if(first()|dupefinished()){
+    Dyzms=0
+    Kcnze=vec(0,0,-25)
+
+    Cctfw=100
+    Ckdya=45
+    Sxnpz=70
+    Thskp=0
+
+    Hpplt=145
+    Spfap=45
+    Lgrpa=5
+    Pylfr=3
+    Fwfmp=0.2
+    Tqjgj=0.05
+    Csmsk=0
+    Vrfqm=15
+    Nizej=45.57
+    Lbvtf=76.31
+    Layig=vec(15,0,70)
+    Ekcji=vec(-35,0,150)
+
+    Qcclt = vec(-5,0,-20)
+    Pwdal  = vec(-5,-80,60)
+    Lwsur  = vec(-5, 80,60)
+
+    Lefnp=700
+    Snqpz=250
+
+    local Kefhf=110
+    Suihm[1,number]=0
+    Suihm[2,number]=Kefhf*0.6
+    Suihm[3,number]=Kefhf*0.2
+    BoostPowerVal=0
+    CamDist=0
+    Geemu=vec(0,0,1)
+    Eclxa=vec(0.5,0.5,0.25)
+    Cthxn=vec(Ckdya/2,Ckdya/2,0)
+    Uwyiz=(Cctfw+4)*1.5
+    Brufv=(Cctfw+4)*1.1
+    Yaefa=Nizej*Nizej
+    Xjwtv=Lbvtf*Lbvtf
+    Idvwg=Nizej+Lbvtf
+    Wraeu=2*Nizej*Lbvtf
+
+    Tcdgq = 0
+    Jzthf = 0
+    Rcssw = systime()
+    Kqwvh = 0
+    Iqmjn = 25
+    Mdvwq = 35
+    Cmfqy = 10
+    Hlwcq = 100
+    Pbknc = 0.8
+    Hxjaw = 130
+    Wjxwq = systime()
+    Sslix = 0.4
+
+    Qbxsk = Hpplt
+    Wzewy = 170
+    Wkzvt = 60
+    Twvvs = 0
+    Ytlmr = 0.60
+    Reaex = 6
+    Jakjf = 0.35
+    Gbimv = vec(0,0,0)
+
+    Ekdgq = 0
+    Fjwbm = 0.8
+    Qyliw = -999
+    Lrvqf = 220
+    Plinz = 500
+
+    Thxtl = 0
+    Stbaq = 0.14
+    Mutjn = 0.22
+    Ujddx = 26
+    Ptfcp = 10
+
+    ShoulderMode=0
+    Jnfst=0
+    Wrciy=0
+    Sxjhb=0
+    Zbrbn=0
+    Jrent=0
+    Eatan=0
+    Pwtns=0.25
+    Fcktl=0
+    Mykev=0.6
+    Jgdfd=35
+    Gsrcd=100
+    Zpqvl=-90
+    Qvyhw=0
+    Fxdvq=0
+    Izxqd=0
+    Vtkjt=0
+    Pmglp=0
+    Nnvvb=1
+    Zxurm=2
+    Ehlxj=1
+    Ekxzw=2
+
+    Uujwy=0
+    Wslyh=0
+    Jqfdv=1
+    Mnmpk=1
+    Xyagl=1
+
+    Bublj = 1
+    Txwdg = 30
+
+    Aprtw = 0.45
+    Dvusf = 0
+
+    Ytjqs = 0
+    Ijyxm = 0
+    Myxif = 0
+    Qswct = 0.35
+    Xapgh = 70
+    Geaah = 115
+
+    Wmaiq = 0
+    Wgcmw = 2.5
+    Trxne = 3.5
+    Czygi = 0.10
+
+    Flnnl = 0
+    Wymba = 0
+
+    Lzujd = ZMIn
+    Azvsb = ZMOut
+    Gzphz = 0
+    Uwpex = 0
+    Tmywv = 0
+
+    function amklwv() {
+        if(Glefn) {
+            if(ZMState < 0) {
+                ZMState++
+            }
+        } else {
+            if(ZMState < Suihm:count()-1) {
+                ZMState++
+            }
+        }
+    }
+
+    function xomxnm() {
+        if(Glefn) {
+            if(ZMState > -10) {
+                ZMState--
+            }
+        } else {
+            if(ZMState > 0) {
+                ZMState--
+            }
+        }
+    }
+
+    Bluet = 0
+    Rmcpq = 0
+    Ikszb = 0
+
+    Zetux = 23
+    Bvnqi = 8
+    Xspuv = 3
+    Evduj = 8
+
+    Zckdm = 23
+    Qburq = 6
+    Pwusm = 3
+
+    Chhrj = 60
+    Nfnqa = 50
+
+    Vdkwa = 0
+    Ckbvi = 0
+    Whnkg = 0
+    Hxynl = 0
+    Sljds = 0
+
+    Nizej = Chhrj
+    Lbvtf = Nfnqa
+    Yaefa = Nizej*Nizej
+    Xjwtv = Lbvtf*Lbvtf
+    Idvwg = Nizej+Lbvtf
+    Wraeu = 2*Nizej*Lbvtf
+
+    Qehhc = 0
+    Zzcyv = 0
+    Cpmcb = 60
+
+    Wuygu = 0
+    Uzfex = 5
+
+    Sxnpz=Dyzms ? Ckdya : Sxnpz
+    LHeight=vec(Csmsk+Vrfqm,Sxnpz,-Cctfw)
+    RHeight=vec(Csmsk+Vrfqm,-Sxnpz,-Cctfw)
+
+    function angle qjrdbt() {
+        return Base:toWorld(ang(Zpqvl, Qvyhw, Fxdvq))
+    }
+
+    function number eupdzz(Rhmar, Ljiss:entity) {
+        if(!Ljiss | !Base) { return 0 }
+
+        holoCreate(Rhmar,Ljiss:toWorld(vec(0,0,0)),vec(0),Ljiss:toWorld(ang(0,0,0)),vec(255),"cube")
+
+        local Fpnge = Ljiss:children()
+        rangerFilter(Fpnge)
+
+        CamFilter:pushEntity(Ljiss)
+        CamFilter:pushEntity(holoEntity(Rhmar))
+        foreach(Xekez,Sdpww:entity=Fpnge){ CamFilter:pushEntity(Sdpww) }
+
+        local Nbryv = Base:toLocal(Ljiss:pos())
+        local Ggaul = Nbryv:y()
+        local Puspz = 2
+
+        if(abs(Ggaul) < 1) {
+            if((Rhmar % 2) == 1) { Puspz = 1 } else { Puspz = 2 }
+        } elseif(Ggaul >= 0) {
+            Puspz = 1
+        }
+
+        if(Rhmar == 13) { Nnvvb = Puspz }
+        elseif(Rhmar == 14) { Zxurm = Puspz }
+        elseif(Rhmar == 15) { Ehlxj = Puspz }
+        elseif(Rhmar == 16) { Ekxzw = Puspz }
+
+        Ljiss:parentTo(holoEntity(Rhmar))
+        holoParent(Rhmar,Base)
+        holoPos(Rhmar,Base:toWorld(Nbryv))
+        holoAng(Rhmar,qjrdbt())
+        holoEntity(Rhmar):propFreeze(1)
+        Ljiss:propFreeze(1)
+
+        for(Xekez=1,Fpnge:count()){ Fpnge[Xekez,entity]:parentTo(Ljiss) }
+
+        return 1
+    }
+
+    function gmwdem() {
+        if(Base) {
+            local Cdymc = qjrdbt()
+            if(Jnfst) { holoAng(13,Cdymc) }
+            if(Wrciy) { holoAng(14,Cdymc) }
+            if(Sxjhb) { holoAng(15,Cdymc) }
+            if(Zbrbn) { holoAng(16,Cdymc) }
+        }
+    }
+
+    function lincix(Ipive, Wzfmq, Mlgvg, Pelvis:entity, Xqmwg:vector) {
+        local Sguva = holoEntity(Ipive)
+        local Cuhkz = Pelvis:toLocalAxis(Xqmwg - Sguva:pos())
+        holoAng(Ipive, Pelvis:toWorld(ang(0, 0, atan(Cuhkz:z(), Cuhkz:y()) + 90)))
+
+        local Zheve = holoEntity(Wzfmq)
+        local Kvwxi = Xqmwg - Zheve:pos()
+        local Ncday = Sguva:toLocalAxis(Kvwxi)
+        local Kmdmt = Ncday:length()
+
+        if(Kmdmt > Idvwg) { Kmdmt = Idvwg }
+        elseif(Kmdmt < 1) { Kmdmt = 1 }
+
+        local Dpxjf = Kmdmt*Kmdmt
+        local Vlpze = (Dpxjf + Yaefa - Xjwtv) / (2*Kmdmt*Nizej)
+        local Sjsxr = (Xjwtv + Yaefa - Dpxjf) / Wraeu
+
+        Vlpze = clamp(Vlpze,-1,1)
+        Sjsxr = clamp(Sjsxr,-1,1)
+
+        holoAng(Wzfmq, Sguva:toWorld(ang(atan(-Ncday:x(), Ncday:z()) + acos(Vlpze), 180, 0)))
+        holoAng(Mlgvg, Zheve:toWorld(ang(acos(Sjsxr) + 180, 0, 0)))
+    }
+
+    runOnPlayerConnect(1)
+
+    Taapp = 1
+    if(Base) {
+        Taapp = Base:mass()
+        Ekdgq = Base:pos():z()
+    }
+
+    rangerPersist(1)
+    if(Base) { rangerFilter(Base:getConnectedEntities()) }
+    rangerHitWater(0)
+
+    if(Gun_Right_Ent) { CamFilter:pushEntity(Gun_Right_Ent) }
+    if(Gun_Left_Ent) { CamFilter:pushEntity(Gun_Left_Ent) }
+
+    if(Base) {
+        foreach(Xekez,Sdpww:entity=Base:getConstraints()){ CamFilter:pushEntity(Sdpww) }
+        foreach(Xekez,Sdpww:entity=Base:children()){ CamFilter:pushEntity(Sdpww) }
+    }
+
+    rangerFilter(players())
+
+    CamPos=Layig
+
+    if(Base) {
+        Base:propInertia(vec(3500,3500,3500))
+    }
+
+    holoCreate(1,Pelvis:toWorld(vec(0,0,0)),vec(0),Pelvis:toWorld(ang(0,0,0)),vec(255),"cube")
+    local Brsnl=Pelvis:children()
+    rangerFilter(Brsnl)
+    Pelvis:parentTo(holoEntity(1))
+    holoPos(1,Base:toWorld(Kcnze))
+    holoAng(1,Base:toWorld(ang(0,0,0)))
+    holoParent(1,Base)
+    for(Xekez=1,Brsnl:count()){ Brsnl[Xekez,entity]:parentTo(Pelvis) }
+
+    holoCreate(2,holoEntity(1):toWorld(vec(Whnkg, Ckdya + Ckbvi, -Vdkwa)),vec(0),holoEntity(1):toWorld(ang(0,0,0)),vec(255),"cube")
+    holoParent(2,1)
+
+    holoCreate(3,LHip:toWorld(vec(0,0,0)),vec(0),LHip:toWorld(ang(0,0,0)),vec(255),"cube")
+    local Djbqk=LHip:children()
+    rangerFilter(Djbqk)
+    LHip:parentTo(holoEntity(3))
+    holoPos(3,holoEntity(2):toWorld(vec(0,0,0)))
+    holoAng(3,holoEntity(2):toWorld(ang(0,0,0)))
+    holoParent(3,2)
+    for(Xekez=1,Djbqk:count()){ Djbqk[Xekez,entity]:parentTo(LHip) }
+
+    holoCreate(4,LThigh:toWorld(vec(0,0,0)),vec(0),LThigh:toWorld(ang(0,0,0)),vec(255),"cube")
+    local Dvekw=LThigh:children()
+    rangerFilter(Dvekw)
+    LThigh:parentTo(holoEntity(4))
+    holoPos(4,holoEntity(3):toWorld(vec(Hxynl, 0, Nizej)))
+    holoAng(4,holoEntity(3):toWorld(ang(0,0,0)))
+    holoParent(4,3)
+    for(Xekez=1,Dvekw:count()){ Dvekw[Xekez,entity]:parentTo(LThigh) }
+
+    holoCreate(5,LFoot:toWorld(vec(0,0,0)),vec(0),LFoot:toWorld(ang(0,0,0)),vec(255),"cube")
+    local Jfixc=LFoot:children()
+    rangerFilter(Jfixc)
+    LFoot:parentTo(holoEntity(5))
+    holoPos(5,holoEntity(4):toWorld(vec(Sljds, 0, Lbvtf)))
+    holoAng(5,holoEntity(4):toWorld(ang(0,0,0)))
+    holoParent(5,4)
+    for(Xekez=1,Jfixc:count()){ Jfixc[Xekez,entity]:parentTo(LFoot) }
+
+    holoCreate(7,holoEntity(1):toWorld(vec(Whnkg, -Ckdya - Ckbvi, -Vdkwa)),vec(0),holoEntity(1):toWorld(ang(0,0,0)),vec(255),"cube")
+    holoParent(7,1)
+
+    holoCreate(8,RHip:toWorld(vec(0,0,0)),vec(0),RHip:toWorld(ang(0,0,0)),vec(255),"cube")
+    local Qtsuq=RHip:children()
+    rangerFilter(Qtsuq)
+    RHip:parentTo(holoEntity(8))
+    holoPos(8,holoEntity(7):toWorld(vec(0,0,0)))
+    holoAng(8,holoEntity(7):toWorld(ang(0,0,0)))
+    holoParent(8,7)
+    for(Xekez=1,Qtsuq:count()){ Qtsuq[Xekez,entity]:parentTo(RHip) }
+
+    holoCreate(9,RThigh:toWorld(vec(0,0,0)),vec(0),RThigh:toWorld(ang(0,0,0)),vec(255),"cube")
+    local Menvl=RThigh:children()
+    rangerFilter(Menvl)
+    RThigh:parentTo(holoEntity(9))
+    holoPos(9,holoEntity(8):toWorld(vec(Hxynl, 0, Nizej)))
+    holoAng(9,holoEntity(8):toWorld(ang(0,0,0)))
+    holoParent(9,8)
+    for(Xekez=1,Menvl:count()){ Menvl[Xekez,entity]:parentTo(RThigh) }
+
+    holoCreate(10,RFoot:toWorld(vec(0,0,0)),vec(0),RFoot:toWorld(ang(0,0,0)),vec(255),"cube")
+    local Nhisg=RFoot:children()
+    rangerFilter(Nhisg)
+    RFoot:parentTo(holoEntity(10))
+    holoPos(10,holoEntity(9):toWorld(vec(Sljds, 0, Lbvtf)))
+    holoAng(10,holoEntity(9):toWorld(ang(0,0,0)))
+    holoParent(10,9)
+    for(Xekez=1,Nhisg:count()){ Nhisg[Xekez,entity]:parentTo(RFoot) }
+
+    holoCreate(11,Gun_Right:toWorld(vec(0,0,0)),vec(0),Gun_Right:toWorld(ang(0,0,0)),vec(255),"cube")
+    local Ecanu=Gun_Right:children()
+    rangerFilter(Ecanu)
+    Gun_Right:parentTo(holoEntity(11))
+    holoPos(11,Base:toWorld(Pwdal+Qcclt))
+    holoAng(11,Base:toWorld(ang(35,-25,-25)))
+    holoParent(11,Base)
+    holoEntity(11):propFreeze(1)
+    for(Xekez=1,Ecanu:count()){ Ecanu[Xekez,entity]:parentTo(Gun_Right) }
+
+    holoCreate(12,Gun_Left:toWorld(vec(0,0,0)),vec(0),Gun_Left:toWorld(ang(0,0,0)),vec(255),"cube")
+    local Ldmcz=Gun_Left:children()
+    rangerFilter(Ldmcz)
+    Gun_Left:parentTo(holoEntity(12))
+    holoPos(12,Base:toWorld(Lwsur+Qcclt))
+    holoAng(12,Base:toWorld(ang(35,25,25)))
+    holoParent(12,Base)
+    holoEntity(12):propFreeze(1)
+    for(Xekez=1,Ldmcz:count()){ Ldmcz[Xekez,entity]:parentTo(Gun_Left) }
+
+    if(Base) {
+        Cam_Hold=Base:angles()
+        Base:soundPlay(9,0,"ambient/machines/spin_loop.wav")
+        soundPitch(9,30)
+        soundVolume(9,0.1)
+    }
+
+    timer("update",50)
+
+}elseif(playerConnectClk()){
+    rangerFilter(players())
+
+}elseif(clk("update")){
+    timer("update",50)
+    local Lfzqi = curtime()
+
+    KW = clamp((Seat:driver():keyForward() | Seat:driver():keyPressed("w") | Seat:driver():keyPressed("W")), 0, 1)
+    KA = clamp(Seat:driver():keyLeft() | Seat:driver():keyPressed("a") | Seat:driver():keyPressed("A"), 0, 1)
+    KS = clamp(Seat:driver():keyBack() | Seat:driver():keyPressed("s") | Seat:driver():keyPressed("S"), 0, 1)
+    KD = clamp(Seat:driver():keyRight() | Seat:driver():keyPressed("d") | Seat:driver():keyPressed("D"), 0, 1)
+
+    Shift = Seat:driver():keySprint()
+    Space = Seat:driver():keyJump()
+    Duck = Seat:driver():keyDuck()
+    Alt = Seat:driver():keyWalk()
+    Mouse1 = Seat:driver():keyAttack1()
+    Mouse2 = Seat:driver():keyAttack2()
+    CKey = Seat:driver():keyPressed("c") | Seat:driver():keyPressed("C")
+    VKey = Seat:driver():keyPressed("v") | Seat:driver():keyPressed("V")
+    BKey = Seat:driver():keyPressed("b") | Seat:driver():keyPressed("B")
+
+    AllPartsOK=Base&Pelvis&Seat&RHip&LHip&LFoot&RFoot&LThigh&RThigh
+    Active = Seat:driver():isPlayer()*AllPartsOK
+
+    if(changed(BKey)&BKey&Active){
+        if(Shift){
+            Mnmpk = !Mnmpk
+        }else{
+            Bublj = -Bublj
+        }
+    }
+
+    local Rxulj = Jnfst | Wrciy | Sxjhb | Zbrbn
+    local Ukmla = Base:pos()
+    local Jcvvs = Base:angles()
+    local Iritb = Jcvvs:yaw()
+    local Xuivx = Jcvvs:pitch()
+    local Wylrk = Jcvvs:roll()
+    local Iuqce = CamAng:pitch()
+    local Xvclg = CamAng:yaw()
+    local Eqsgj = Base:vel()
+    local Nbyvf = Base:velL()
+    local Pelvis = holoEntity(1)
+    local Bscpz = vec(Eqsgj:x(),Eqsgj:y(),0):length()
+    local Pxayt = max(Hpplt,1)
+
+    if(Base){
+        holoPos(11, Base:toWorld(Pwdal + Qcclt))
+        holoPos(12, Base:toWorld(Lwsur + Qcclt))
+    }
+
+    if(!Active | !Rxulj){
+        if(ShoulderMode | (Fcktl > 0)){ gmwdem() }
+        if(Base & !ShoulderMode & !Jqfdv){
+            holoAng(11,Base:toWorld(ang(35,-25,-25)))
+            holoAng(12,Base:toWorld(ang(35,25,25)))
+            Jqfdv=1
+        }
+        ShoulderMode=0
+        Jrent=0
+        Fcktl=0
+    }
+
+    if(changed(CKey)&CKey&Active&Rxulj){
+        ShoulderMode=!ShoulderMode
+        if(ShoulderMode){
+            Wslyh=0
+            Uujwy=0
+            Jrent=1
+            Eatan=Lfzqi+Pwtns
+            Fcktl=0
+            Jqfdv=1
+            holoAng(11,Base:toWorld(ang(35,-25,-25)))
+            holoAng(12,Base:toWorld(ang(35,25,25)))
+        }else{
+            Jrent=0
+            Fcktl=Lfzqi+Mykev
+        }
+    }
+
+    if((ShoulderMode & Jrent) & (Lfzqi >= Eatan)){ Jrent=0 }
+
+    if(changed(VKey) & VKey & Active){
+        Tcdgq = !Tcdgq
+        if(Tcdgq){
+            Rcssw = systime()
+            Jzthf = 0
+            Wjxwq = systime()
+            Base:propSetVelocityInstant(vec())
+            Base:propSetVelocity(vec())
+        }
+    }
+
+    if(changed(Alt)&Alt){ Glefn=!Glefn }
+
+    CamFOV=Suihm[clamp(ZMState+1,1,Suihm:count()),number]
+
+    if(ZMState<0){
+        CamDist=(Snqpz + (Lefnp/5)*(abs(ZMState)))*Glefn
+    }else{
+        CamDist=Snqpz*Glefn
+    }
+
+    if(Glefn){
+        CamPos = vec(Ekcji:x(), -Txwdg * Bublj, Ekcji:z())
+    }else{
+        CamPos = Layig
+    }
+
+    local Lpumj = rangerOffsetHull(Uwyiz, Ukmla, -Geemu, Cthxn)
+    local Kmdmt = Lpumj:distance()+Kcnze:z()
+    local Qzngs = Space & !Tcdgq
+
+    Klzkf = Lpumj:hit() & (Kmdmt < Brufv + 25) & (!Qzngs | (BoostPowerVal == 0))
+
+    if(changed(Klzkf)){
+        Base:propGravity(!Klzkf)
+
+        if(Klzkf){
+            local Ficse = Ekdgq - Ukmla:z()
+            local Guwjn = -Eqsgj:z()
+
+            if(((Ficse > Lrvqf) | (Guwjn > Plinz)) & (Lfzqi > (Qyliw + Fjwbm))){
+                Qyliw = Lfzqi
+                if(Base){
+                    Base:emitSound("ambient/machines/thumper_hit.wav", 100, 100)
+                    Base:emitSound("ambient/machines/thumper_top.wav", 90, 90)
+                }
+            }
+
+            Ekdgq = Ukmla:z()
+        } else {
+            Ekdgq = Ukmla:z()
+        }
+    }
+
+    if((!Klzkf)){
+        if(Ukmla:z() > Ekdgq) { Ekdgq = Ukmla:z() }
+    }
+
+    local Eljyl = 0
+    if(Klzkf){
+        Eljyl = clamp(Bscpz / max(Hpplt,1), 0, 1)
+    }
+    Wuygu = Wuygu + (Eljyl - Wuygu) * 0.10
+
+    FX = (KW | KA | KS | KD) & Klzkf & (Eqsgj:z() > -15) & !Tcdgq
+
+    if(Klzkf){
+        Thxtl = clamp(Thxtl - Mutjn, 0, 1)
+    } else {
+        Thxtl = clamp(Thxtl + Stbaq, 0, 1)
+    }
+
+    if(!Klzkf){
+        Wmaiq = clamp(Wmaiq + Wgcmw*0.05, 0, 1)
+    }else{
+        Wmaiq = clamp(Wmaiq - Trxne*0.05, 0, 1)
+    }
+
+    local Srsyp = Sxnpz * (1 - Wmaiq*Czygi)
+    LHeight = vec(Csmsk+Vrfqm, Srsyp, -Cctfw)
+    RHeight = vec(Csmsk+Vrfqm, -Srsyp, -Cctfw)
+
+    local Tvfcw = Pelvis:forward()
+    local Gkslv = Pelvis:right()
+    local Xmmwf = Pelvis:up()
+
+    local Yvytk = vec(Tvfcw:x(), Tvfcw:y(), 0)
+    if(Yvytk:length() > 0.01){ Yvytk = Yvytk:normalized() } else { Yvytk = vec(0,0,0) }
+
+    local Lbcwn = vec(Eqsgj:x(),Eqsgj:y(),0):dot(Yvytk)
+
+    Zzcyv = 0
+    if(Klzkf){
+        Zzcyv = clamp(Lbcwn / max(Hpplt,1), -1, 1) * Cpmcb
+        if(Tcdgq){ Zzcyv = Zzcyv * 0.5 }
+    }
+
+    Qehhc = Qehhc + (Zzcyv - Qehhc) * 0.15
+    local Zzdnw = Yvytk * (-Qehhc)
+
+        local Hicjy = KD - KA
+        Rmcpq = Hicjy
+
+        local Ymuuf = Mouse2 & (Uujwy >= 1) & Mnmpk & !ShoulderMode & !Dyzms
+        local Ymfrd = Mouse1 & (Wslyh >= 1) & Mnmpk & !ShoulderMode & !Dyzms
+
+        local Exlet = 0
+        if(Ymuuf & !Ymfrd){ Exlet = 1 }
+        elseif(Ymfrd & !Ymuuf){ Exlet = -1 }
+
+        Ikszb = Ikszb + (Exlet - Ikszb) * 0.15
+
+    Bluet = Bluet + (Rmcpq - Bluet) * 0.12
+
+    local Gqzph = abs(Ikszb)
+    local Bdkdl = Bluet * Xspuv
+
+    local Ixxfu = 0
+    local Nnklf = 0
+    if(Bluet > 0){
+        Nnklf = Bluet * Zetux
+        Ixxfu = Bluet * Bvnqi
+    }else{
+        Ixxfu = Bluet * Zetux
+        Nnklf = Bluet * Bvnqi
+    }
+
+    local Hqyzx = Tvfcw*(-Ikszb*Zckdm) + Gkslv*(Ixxfu - Gqzph*Qburq - Bdkdl)
+    local Wmwvu = Tvfcw*(Ikszb*Zckdm) + Gkslv*(Nnklf + Gqzph*Qburq - Bdkdl)
+    Hqyzx = Hqyzx:setZ(0)
+    Wmwvu = Wmwvu:setZ(0)
+
+    local Pxwea = ((Tvfcw*(KW-KS)) + (Gkslv*(KD-KA)) + (Xmmwf*(BoostPowerVal>0)*(Qzngs-Duck*!Klzkf))):normalized()
+    local Fnleu = (KW | KA | KS | KD)
+
+    local Ttvjs = (Tvfcw*(KW-KS)) + (Gkslv*(KD-KA))
+    if(Ttvjs:length() > 0) { Ttvjs = Ttvjs:normalized() } else { Ttvjs = vec() }
+
+    if(!Tcdgq){
+        if(Qbxsk < Hpplt){
+            Qbxsk = clamp(Qbxsk + Wzewy*0.05, Spfap, Hpplt)
+        }
+
+        if(Active & Klzkf & Fnleu & (Ttvjs:length() > 0.1) & (Gbimv:length() > 0.1)){
+            local Hctii = Ttvjs:dot(Gbimv)
+            if((Hctii < Jakjf) & (Wfjqm > Spfap*1.35) & (Lfzqi >= Twvvs)){
+                Qbxsk = max(Wkzvt, Wfjqm*Ytlmr)
+                Wfjqm = Qbxsk
+                Twvvs = Lfzqi + 0.25
+            }
+        }
+
+        if(Fnleu & (Ttvjs:length() > 0.1)) { Gbimv = Ttvjs } else { Gbimv = vec() }
+    } else {
+        Qbxsk = Hxjaw
+        Gbimv = Ttvjs
+    }
+
+    if (Tcdgq) {
+        Wfjqm = Hxjaw
+    } else {
+        if(Active & Fnleu) {
+            if(Wfjqm < Spfap) { Wfjqm = Spfap }
+            local Azihd = Lgrpa*0.05
+            if(Wfjqm < Qbxsk) { Azihd = Azihd*Reaex }
+            Wfjqm = clamp(Wfjqm + Azihd, Spfap, Hpplt)
+            if(Wfjqm > Qbxsk) { Wfjqm = Qbxsk }
+        } else {
+            Wfjqm = clamp(Wfjqm - Pylfr*0.05, 0, Hpplt)
+        }
+    }
+
+    local Zwjcb = clamp(Vydyj*0.2,-45,35)
+    local Rnsgi = clamp(Tivia*0.16 + (-Nbyvf:y()*0.0032*((KA|KD))),-15,15)
+
+    local Nxvlu = ang(
+        Iuqce/(1+Klzkf) + Zwjcb,
+        Iritb + Ikszb*Pwusm,
+        Wylrk*0.25 + Rnsgi + Bluet*Evduj
+    )
+    holoAng(1,Nxvlu)
+
+    if(Base){
+        holoPos(1, Base:toWorld(Kcnze + vec(0, -Bdkdl, -Wuygu * Uzfex * 0.35)))
+    }
+
+        if(Klzkf){ BoostPowerVal += 0.05*!Qzngs }
+        else{
+            BoostPowerVal += 0.005*!Qzngs
+            BoostPowerVal -= 0.005*Qzngs
+        }
+        BoostPowerVal = clamp(BoostPowerVal,0,1)
+
+    local Lhwhs = Brufv - Wuygu * Uzfex
+    local Cspes = vec(0,0,(Lhwhs-Kmdmt)*5)*Klzkf
+
+    local Hrmef = Fwfmp
+    if (Tcdgq) {
+        Hrmef = 0.85
+    } elseif(!Fnleu) {
+        Hrmef = Tqjgj
+    }
+
+    local Nxurx = -Eqsgj*vec(Hrmef,Hrmef,0.1+0.8*Klzkf)
+
+    local Rdtmr = Wfjqm
+    if((Qzngs | Duck) & (BoostPowerVal > 0)) { Rdtmr = Hpplt }
+    if(!Tcdgq & (Rdtmr > Qbxsk)) { Rdtmr = Qbxsk }
+
+    local Agefk = Pxwea*Rdtmr*Xyagl
+
+    if(changed(Shift)&Shift&Xyagl&(BoostPowerVal>=0.33) & !Tcdgq){
+        if(KW|KS|KA|KD){
+            Igwtm = vec(KW-KS,KA-KD,0):rotateAroundAxis(vec(0,1,0),Xuivx*!Klzkf):normalized()
+            Xyagl=0
+            timer("unboost",1)
+            Base:propSetVelocityInstant(vec()-Eqsgj*0.5)
+            Base:propSetVelocity(vec()-Eqsgj*0.5)
+            BoostPowerVal -= 0.33
+            Base:emitSound("npc/waste_scanner/grenade_fire.wav",100,100)
+        }
+    }
+
+    local Magvu = Igwtm:rotateAroundAxis(Geemu,Xvclg)*1500
+
+        Base:applyForce(((Lpumj:entity():vel()*Eclxa) + Magvu + Cspes + Nxurx + Agefk)*Taapp)
+
+    local Gqxdu = -Base:angVel()*10
+    Vydyj = clamp(Nbyvf:x()*0.01,-45,45)+Igwtm:x()*75
+    Tivia = -clamp(Nbyvf:y()*0.01,-45,45)-Igwtm:y()*75
+
+    local Vtzgk = clamp(Vydyj*0.2,-45,35)
+    local Nbjep = clamp(Tivia*0.16 + (-Nbyvf:y()*0.0032*((KA|KD))),-15,15)
+    local Jwcak = ang(Iuqce/(1+Klzkf) + Vtzgk, Xvclg, Wylrk*0.25 + Nbjep)
+
+    Base:applyAngForce((Base:toLocal(Jwcak)*45 + Gqxdu)*Taapp)
+
+    local Byhbj = Fnleu & Klzkf & Tcdgq
+    local Jkhcl = 0.8
+
+    if(Byhbj){
+        Kqwvh = (systime() - Rcssw) / Jkhcl
+        if(Kqwvh >= 1){
+            Kqwvh -= 1
+            Rcssw = systime() - (Kqwvh * Jkhcl)
+            Jzthf = !Jzthf
+        }
+
+        if(systime() - Wjxwq >= Sslix){
+            Wjxwq = systime()
+            if(Klzkf){
+                local Pdrar = Jzthf ? holoEntity(5) : holoEntity(10)
+                local Rftbe = clamp(Base:vel():length() * 0.15, 0, 25)
+                local Vpkhk = clamp(Hlwcq + Rftbe + random(-5, 5), 50, 150)
+                Pdrar:emitSound("npc/dog/dog_footstep2.wav", 80, Vpkhk, Pbknc)
+                Pdrar:emitSound("npc/dog/dog_servo5.wav", 80, Vpkhk * 0.6, Pbknc * 0.5)
+            }
+        }
+    } else {
+        Kqwvh = 0
+        Rcssw = systime()
+        Wjxwq = systime()
+    }
+
+    local Pukuu = vec(-Vydyj,Tivia,0):rotateAroundAxis(Geemu,Iritb)
+    local Tijkd = clamp(-Iuqce/(1+Klzkf) + Vtzgk,-45,55)
+    local Mfknc = Thskp * (1 - Wmaiq*0.25)
+
+    local Fsuxg = Pelvis:toWorld(ang(Tijkd, Mfknc, 0))
+    local Ygikx = Pelvis:toWorld(ang(Tijkd, -Mfknc, 0))
+
+    if(Klzkf){
+        Fsuxg = ang(0, Nxvlu:yaw() + Mfknc, 0)
+        Ygikx = ang(0, Nxvlu:yaw() - Mfknc, 0)
+    }
+
+    local Xjhfq = Pelvis:toWorld(LHeight*(0.9+(0.05*(KD-KA)))) + Pukuu
+    local Dfcan = Pelvis:toWorld(RHeight*(0.9+(0.05*(KA-KD)))) + Pukuu
+
+    local Kgcws = Xmmwf*(Thxtl*Ujddx) - Tvfcw*(Thxtl*Ptfcp)
+    Xjhfq += Kgcws + Gkslv*(-Thxtl*6)
+    Dfcan += Kgcws + Gkslv*(Thxtl*6)
+
+    Xjhfq += Hqyzx
+    Dfcan += Wmwvu
+
+    Xjhfq += Zzdnw
+    Dfcan += Zzdnw
+
+    if(Tcdgq & Klzkf & !Dyzms){
+        local Ggevf = (Pelvis:forward()*(KW-KS)) + (Pelvis:right()*(KD-KA))
+        if(Ggevf:length() > 0){ Ggevf = Ggevf:normalized() } else { Ggevf = vec(0) }
+
+        local Eears = Kqwvh
+        local Keczg = (Kqwvh + 0.5) % 1.0
+
+        local Hrcrg = 0
+        if(Eears > 0.5){
+            local Dwnle = (Eears - 0.5) * 2.0
+            Hrcrg = sin(Dwnle * 180) * Iqmjn
+        }
+
+        local Tbwrj = 0
+        if(Keczg > 0.5){
+            local Dwnle = (Keczg - 0.5) * 2.0
+            Tbwrj = sin(Dwnle * 180) * Iqmjn
+        }
+
+        local Pbjyu = cos(Eears * 360) * Mdvwq
+        local Kxagb = cos(Keczg * 360) * Mdvwq
+
+        local Rqpcf = Pelvis:toWorld(LHeight)
+        local Rcbgj = Pelvis:toWorld(RHeight)
+
+        Xjhfq = Rqpcf + Ggevf * Pbjyu + vec(0, 0, Hrcrg)
+        Dfcan = Rcbgj + Ggevf * Kxagb + vec(0, 0, Tbwrj)
+
+        local Wlrmk = rangerOffsetHull(Cctfw * 2, Pelvis:toWorld(vec(Csmsk+Vrfqm, Srsyp, 0)), vec(0, 0, -1), vec(12))
+        local Ymcmq = rangerOffsetHull(Cctfw * 2, Pelvis:toWorld(vec(Csmsk+Vrfqm, -Srsyp, 0)), vec(0, 0, -1), vec(12))
+
+        local Zsfny = Wlrmk:hit() ? Wlrmk:pos():z() + Cmfqy : Rqpcf:z()
+        local Nknab = Ymcmq:hit() ? Ymcmq:pos():z() + Cmfqy : Rcbgj:z()
+
+        Zsfny = max(Zsfny, Rqpcf:z() - Iqmjn)
+        Nknab = max(Nknab, Rcbgj:z() - Iqmjn)
+
+        Xjhfq = Xjhfq:setZ(Zsfny + Hrcrg)
+        Dfcan = Dfcan:setZ(Nknab + Tbwrj)
+
+        Xjhfq += Hqyzx
+        Dfcan += Wmwvu
+
+        Xjhfq += Zzdnw
+        Dfcan += Zzdnw
+    }
+
+    if(Klzkf & !Tcdgq & !Dyzms){
+        local Kppzk = rangerOffsetHull(Cctfw*2, Xjhfq + vec(0,0,Cctfw), vec(0,0,-1), vec(10,10,0))
+        local Triuc = rangerOffsetHull(Cctfw*2, Dfcan + vec(0,0,Cctfw), vec(0,0,-1), vec(10,10,0))
+
+        if(Kppzk:hit()){
+            Xjhfq = Xjhfq:setZ(Kppzk:pos():z() + Cmfqy)
+        }
+        if(Triuc:hit()){
+            Dfcan = Dfcan:setZ(Triuc:pos():z() + Cmfqy)
+        }
+    }
+
+    if(!Dyzms){
+        lincix(2,3,4,Pelvis,Xjhfq)
+        lincix(7,8,9,Pelvis,Dfcan)
+    }else{
+        Xjhfq = Pelvis:toWorld(LHeight)
+        Dfcan = Pelvis:toWorld(RHeight)
+        lincix(2,3,4,Pelvis,Xjhfq)
+        lincix(7,8,9,Pelvis,Dfcan)
+    }
+
+    holoAng(5,Fsuxg)
+    holoAng(10,Ygikx)
+
+    local Gxbni = Mouse1 & !ShoulderMode
+    local Neqhb = Mouse2 & !ShoulderMode
+
+    Wslyh += 0.4*(Gxbni - !Gxbni)
+    Wslyh = clamp(Wslyh, Dyzms, 1)
+    Uujwy += 0.4*(Neqhb - !Neqhb)
+    Uujwy = clamp(Uujwy, Dyzms, 1)
+
+    local Rzvgq = !ShoulderMode & (Wslyh >= 1) & Mnmpk
+    local Dpxas = !ShoulderMode & (Uujwy >= 1) & Mnmpk
+    local Fkhcn = ShoulderMode & Rxulj & !Jrent & Mnmpk
+
+    FireLeft = Mouse1 & Rzvgq & !Dyzms
+    FireRight = Mouse2 & Dpxas & !Dyzms
+    FireShoulderLeft = Mouse1 & Fkhcn & !Dyzms
+    FireShoulderRight = Mouse2 & Fkhcn & !Dyzms
+    FireShoulder = FireShoulderLeft | FireShoulderRight
+
+    FireShoulder1 = Jnfst * ((Nnvvb == 1) ? FireShoulderLeft : FireShoulderRight)
+    FireShoulder2 = Wrciy * ((Zxurm == 1) ? FireShoulderLeft : FireShoulderRight)
+    FireShoulder3 = Sxjhb * ((Ehlxj == 1) ? FireShoulderLeft : FireShoulderRight)
+    FireShoulder4 = Zbrbn * ((Ekxzw == 1) ? FireShoulderLeft : FireShoulderRight)
+
+    if(!ShoulderMode){
+        if(Wslyh>0 | Uujwy>0){
+            Jqfdv=0
+            local Chwcu = Active ? CamAimPos : Base:toWorld(vec(9999,0,0))
+            local Vuurd = Base:toWorld(ang(35,-25,-25))
+            local Cgzkn = Base:toWorld(ang(35,25,25))
+
+            if(Uujwy > 0){
+                local Pzwmc = (Chwcu - Gun_Right:pos()):toAngle()
+                if(Uujwy >= 1){ holoAng(11,Pzwmc) }
+                else{ holoAng(11,slerp(quat(Vuurd),quat(Pzwmc),clamp(Uujwy*1.1,0,1)):toAngle()) }
+            }else{ holoAng(11,Vuurd) }
+
+            if(Wslyh > 0){
+                local Cnnhb = (Chwcu - Gun_Left:pos()):toAngle()
+                if(Wslyh >= 1){ holoAng(12,Cnnhb) }
+                else{ holoAng(12,slerp(quat(Cgzkn),quat(Cnnhb),clamp(Wslyh*1.1,0,1)):toAngle()) }
+            }else{ holoAng(12,Cgzkn) }
+        }
+    }elseif(!Jqfdv){
+        holoAng(11,Base:toWorld(ang(35,-25,-25)))
+        holoAng(12,Base:toWorld(ang(35,25,25)))
+        Jqfdv=1
+    }else{ Jqfdv=1 }
+
+    if(!ShoulderMode & Fcktl > 0 & Lfzqi >= Fcktl){
+        gmwdem()
+        Fcktl=0
+    }
+
+    if(Base & ((Active & ShoulderMode) | (Fcktl > Lfzqi))){
+        local Altsx = qjrdbt()
+        local Ehhvz = 0
+        local Rwwnv = Gsrcd
+
+        if(Active & ShoulderMode) {
+            if(Jrent) {
+                Altsx = ang(0, Xvclg + Vtkjt, Pmglp)
+                Ehhvz = 1
+                Rwwnv = Jgdfd
+            } else {
+                local Zqysd = clamp(Iuqce + Izxqd, -80, 80)
+                local Gutug = Xvclg + Vtkjt
+                local Dbupv = Pmglp
+                Altsx = ang(Zqysd, Gutug, Dbupv)
+                if(Gsrcd < 100) {
+                    Ehhvz = 1
+                    Rwwnv = Gsrcd
+                }
+            }
+        } else {
+            Ehhvz = 1
+            Rwwnv = Jgdfd
+        }
+
+        if(Ehhvz) {
+            local Fuxhg = clamp(Rwwnv / 100, 0.01, 1)
+            if(Jnfst){ holoAng(13,slerp(quat(holoEntity(13):angles()),quat(Altsx),Fuxhg):toAngle()) }
+            if(Wrciy){ holoAng(14,slerp(quat(holoEntity(14):angles()),quat(Altsx),Fuxhg):toAngle()) }
+            if(Sxjhb){ holoAng(15,slerp(quat(holoEntity(15):angles()),quat(Altsx),Fuxhg):toAngle()) }
+            if(Zbrbn){ holoAng(16,slerp(quat(holoEntity(16):angles()),quat(Altsx),Fuxhg):toAngle()) }
+        } else {
+            if(Jnfst) { holoAng(13,Altsx) }
+            if(Wrciy) { holoAng(14,Altsx) }
+            if(Sxjhb) { holoAng(15,Altsx) }
+            if(Zbrbn) { holoAng(16,Altsx) }
+        }
+    }
+
+    if(!Glefn){
+        if(ZMState<0){ ZMState=0 }
+    }
+
+    local Girix = -Eqsgj:z()
+    local Xbpmb = Active & !Klzkf & !Dyzms & (Girix > 120)
+    local Qlfeu = Active & !Dyzms
+
+    W = (KW | Xbpmb) & Qlfeu
+    S = (KS | Xbpmb) & Qlfeu
+    A = KA & Qlfeu
+    D = KD & Qlfeu
+
+    local Fssdm = (W | A | S | D) & Active & !Dyzms
+
+    if(Fssdm & !Flnnl){
+        soundStop(30)
+        Base:soundPlay(30,0,"Phx.Afterburner3")
+        soundPitch(30,100)
+        soundVolume(30,0)
+        Wymba = 1
+    }
+
+    local Mhblt = Fssdm ? Aprtw : 0
+    Dvusf = Dvusf + (Mhblt - Dvusf) * 0.25
+
+    if(Dvusf < 0.002){
+        Dvusf = 0
+    }
+
+    if(Wymba){
+        soundVolume(30, Dvusf)
+        soundPitch(30, clamp(100 + (Dvusf / max(Aprtw,1)) * 30, 0, 255))
+    }
+
+    if(!Fssdm & Wymba & Dvusf == 0){
+        soundStop(30)
+        Wymba = 0
+    }
+
+    Flnnl = Fssdm
+
+    if(Base & !Ytjqs){
+        Base:soundPlay(31,0,"SolidMetal.ScrapeSmooth")
+        soundPitch(31,Xapgh)
+        soundVolume(31,0)
+        Ytjqs = 1
+    }
+
+    local Wlxbt = Active & !Dyzms & Klzkf & (Bscpz > 30)
+
+    if(Wlxbt){
+        Myxif = clamp((Bscpz - 30) / Pxayt, 0, 1) * Qswct
+    }else{
+        Myxif = 0
+    }
+
+    Ijyxm = Ijyxm + (Myxif - Ijyxm) * 0.15
+
+    if(Ijyxm < 0.002){
+        Ijyxm = 0
+    }
+
+    if(Ytjqs){
+        soundVolume(31,Ijyxm)
+        soundPitch(31, clamp(Xapgh + (Bscpz / Pxayt) * (Geaah - Xapgh), Xapgh, Geaah))
+    }
+}
+
+if(clk("unboost")){
+    Igwtm=vec(0,0,0)
+    Xyagl=1
+}
+
+if(changed(ZMIn)){
+    if(ZMIn != 0){
+        Gzphz += abs(ZMIn - Lzujd)
+    }
+    Lzujd = ZMIn
+}
+
+if(changed(ZMOut)){
+    if(ZMOut != 0){
+        Uwpex += abs(ZMOut - Azvsb)
+    }
+    Azvsb = ZMOut
+}
+
+Gzphz = clamp(Gzphz, 0, 5)
+Uwpex = clamp(Uwpex, 0, 5)
+
+if(Gzphz >= 1 & Tmywv < curtime()){
+    Gzphz -= 1
+    amklwv()
+    Tmywv = curtime() + 0.04
+    timer("update", 1)
+}
+
+if(Uwpex >= 1 & Tmywv < curtime()){
+    Uwpex -= 1
+    xomxnm()
+    Tmywv = curtime() + 0.04
+    timer("update", 1)
+}
+
+if(changed(Active)&Active){
+    if(Base:isFrozen()){ Base:propFreeze(0) }
+}
+
+if(!Jnfst & Shoulder_Base_1 & Base){ Jnfst = eupdzz(13,Shoulder_Base_1) }
+if(!Wrciy & Shoulder_Base_2 & Base){ Wrciy = eupdzz(14,Shoulder_Base_2) }
+if(!Sxjhb & Shoulder_Base_3 & Base){ Sxjhb = eupdzz(15,Shoulder_Base_3) }
+if(!Zbrbn & Shoulder_Base_4 & Base){ Zbrbn = eupdzz(16,Shoulder_Base_4) }
