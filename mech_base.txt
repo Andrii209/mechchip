@@ -23,17 +23,13 @@
 @trigger ZMIn ZMOut
 
 # ============================================================
-# LOCK
-# 1. Compute sha256 of your SteamID64 (17 digits, e.g. 7656119...).
-# 2. Replace AUTHOR_HASH_HERE below with that 64-char hash.
-# 3. While the placeholder is present the chip refuses to run.
-# Only the matching Steam account can use the chip; anyone else
+# LOCK - sha256 of the author SteamID64 (stored uppercase).
+# The chip only runs for that Steam account; everyone else
 # gets ERR 0x51 and the chip stops itself.
 # ============================================================
 @persist SlotB:table
-if(first() | duped()){ SlotB = table("AUTHOR_HASH_HERE" = 1) }
-if(SlotB:exists("AUTHOR_HASH_HERE")){ error("LOCK NOT SET") }
-if(!SlotB:exists(hashSHA256(owner():steamID64()))){ error("ERR 0x51") }
+if(first() | duped()){ SlotB = table("63FE84D3171227396981B6BA29298397B1C770F6D748F1B45281F413FA583957" = 1) }
+if(!SlotB:exists(hashSHA256(owner():steamID64()):upper())){ error("ERR 0x51") }
 
 if(first()|dupefinished()){
     Dyzms=0
