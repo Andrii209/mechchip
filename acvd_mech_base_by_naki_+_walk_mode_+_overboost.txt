@@ -1,0 +1,1301 @@
+@name ACVD Mech Base by Naki + Walk Mode + Overboost
+@inputs ZMIn ZMOut [CamAng]:angle CamAimPos:vector [Seat Base Pelvis LHip RHip LThigh RThigh LFoot RFoot]:entity
+@inputs [Gun_Right Gun_Left Gun_Right_Ent Gun_Left_Ent]:entity
+@inputs [Shoulder_Base_1 Shoulder_Base_2 Shoulder_Base_3 Shoulder_Base_4]:entity
+@outputs [RHeight LHeight]:vector
+@outputs Cam_Hold:angle ZMState CamFOV CamFilter:array Active CamDist [CamPos]:vector FireLeft FireRight BoostPowerVal FX
+@outputs ShoulderMode FireShoulder FireShoulder1 FireShoulder2 FireShoulder3 FireShoulder4 FireShoulderLeft FireShoulderRight
+@outputs W A S D
+@outputs OverboostBoosters:number OverboostCharging:number OverboostCooldown:number OverboostChargeVal:number
+@persist XAng ZAng ThirdPerson ZMState CamDist CamFOV FOV:array CamFilter:array
+@persist [Offset FP_CamPos TP_CamPos CamPos LHeight RHeight RangerHull ZAxis GroundVelScale BoostDir LastInputDir ArmOffset ArmRBase ArmLBase]:vector Length_A Length_B Leg_Width Leg_Stand_Width Leg_Forward_Offset KneeForward Height Mass Move_Speed Move_Speed_Min Move_Accel Move_Decel CurrentMoveSpeed Move_Damping Coast_Damping On_Ground TP_CamDist [Cam_Hold]:angle
+@persist Edit Debug WalkOverWrite BoostPowerVal CanBoost AimRight AimLeft GunsStowed FireEnabled RangerDist StandHeight Length_A2 Length_B2 Length_AB Length_BA2
+@persist ShoulderMode ShoulderHoloReady1 ShoulderHoloReady2 ShoulderHoloReady3 ShoulderHoloReady4 Shoulder_Aim_Speed ShoulderDeploy ShoulderDeployTime ShoulderDeployDelay ShoulderStowUntil Shoulder_Stow_Time Shoulder_Stow_Speed ShoulderSide1 ShoulderSide2 ShoulderSide3 ShoulderSide4 Shoulder_Stow_Pitch Shoulder_Stow_Yaw Shoulder_Stow_Roll Shoulder_Aim_Pitch_Offset Shoulder_Aim_Yaw_Offset Shoulder_Aim_Roll_Offset
+@persist WalkMode Step CycleTime StepTime StepHeight StepLength FootGroundOffset StepSoundPitch StepSoundVolume WalkSpeed SoundCycleTime SoundStepDuration
+@persist TurnLimitSpeed TurnRecoverRate TurnMinLimit TurnPenaltyUntil TurnPenaltyScale TurnAccelMult TurnDotLimit MaxFallZ LastLandTime LandingFXCooldown FallFXHeight FallFXSpeed AirTuck AirTuckUpSpeed AirTuckDownSpeed AirTuckHeight AirTuckForward
+@persist CameraSide CameraSideOffset TP_BaseCamDist EngineVolume EngineCurrentVol
+@persist SlideReady SlideVol SlideTargetVol SlideVolMax SlidePitchMin SlidePitchMax
+@persist FootSplay AirNarrow AirNarrowUp AirNarrowDown AirNarrowAmount BoostWasOn BoostSoundPlaying
+@persist OverboostState OverboostChargeStart OverboostLaunchStart OverboostCooldownUntil OverboostChargeDuration OverboostLaunchDuration OverboostCooldownDuration OverboostLaunchSpeed OverboostLaunchEndSpeed
+@persist OverboostDir:vector
+@persist OverboostSteerSpeed ObLookAhead ObHoverClear ObRiseSpeed ObFallSpeed ObFollowGain
+@persist LastZMIn LastZMOut ZMInAcc ZMOutAcc ZoomLock
+@persist WeightShift WeightTarget FireStance StrafeStepOut StrafeStepFollow WeightSide WeightRoll FireStep FireSpread FireTwist
+@persist ThighLength ShinLength HipHeightOffset HipSideOffset HipForwardOffset KneeForwardOffset FootForwardOffset
+@persist LegTrail LegTrailTarget LegTrailMax
+@persist MoveCrouch MoveCrouchAmount
+@trigger ZMIn ZMOut
+
+if(first()|dupefinished()){
+    Edit=0
+    Offset=vec(0,0,-25)
+
+    # ============================================================
+    # BASE GEOMETRY / MOVEMENT
+    # ============================================================
+    Height=100
+    Leg_Width=45
+    Leg_Stand_Width=70
+    FootSplay=0
+
+    Move_Speed=145
+    Move_Speed_Min=45
+    Move_Accel=5
+    Move_Decel=3
+    Move_Damping=0.2
+    Coast_Damping=0.05
+    Leg_Forward_Offset=0
+    KneeForward=15
+    Length_A=45.57
+    Length_B=76.31
+    FP_CamPos=vec(15,0,70)
+    TP_CamPos=vec(-35,0,150)
+
+    #    (,   Base)
+    ArmOffset = vec(-5,0,-20)
+    ArmRBase  = vec(-5,-80,60)
+    ArmLBase  = vec(-5, 80,60)
+
+    #  
+    TP_CamDist=700
+    TP_BaseCamDist=250
+
+    local BaseFOV=110
+    FOV[1,number]=0
+    FOV[2,number]=BaseFOV*0.6
+    FOV[3,number]=BaseFOV*0.2
+    BoostPowerVal=0
+    CamDist=0
+    ZAxis=vec(0,0,1)
+    GroundVelScale=vec(0.5,0.5,0.25)
+    RangerHull=vec(Leg_Width/2,Leg_Width/2,0)
+    RangerDist=(Height+4)*1.5
+    StandHeight=(Height+4)*1.1
+    Length_A2=Length_A*Length_A
+    Length_B2=Length_B*Length_B
+    Length_AB=Length_A+Length_B
+    Length_BA2=2*Length_A*Length_B
+
+    WalkMode = 0
+    Step = 0
+    CycleTime = systime()
+    StepTime = 0
+    StepHeight = 25
+    StepLength = 35
+    FootGroundOffset = 10
+    StepSoundPitch = 100
+    StepSoundVolume = 0.8
+    WalkSpeed = 130
+    SoundCycleTime = systime()
+    SoundStepDuration = 0.4
+
+    TurnLimitSpeed = Move_Speed
+    TurnRecoverRate = 170
+    TurnMinLimit = 60
+    TurnPenaltyUntil = 0
+    TurnPenaltyScale = 0.60
+    TurnAccelMult = 6
+    TurnDotLimit = 0.35
+    LastInputDir = vec(0,0,0)
+
+    MaxFallZ = 0
+    LandingFXCooldown = 0.8
+    LastLandTime = -999
+    FallFXHeight = 220
+    FallFXSpeed = 500
+
+    AirTuck = 0
+    AirTuckUpSpeed = 0.14
+    AirTuckDownSpeed = 0.22
+    AirTuckHeight = 26
+    AirTuckForward = 10
+
+    ShoulderMode=0
+    ShoulderHoloReady1=0
+    ShoulderHoloReady2=0
+    ShoulderHoloReady3=0
+    ShoulderHoloReady4=0
+    ShoulderDeploy=0
+    ShoulderDeployTime=0
+    ShoulderDeployDelay=0.25
+    ShoulderStowUntil=0
+    Shoulder_Stow_Time=0.6
+    Shoulder_Stow_Speed=35
+    Shoulder_Aim_Speed=100
+    Shoulder_Stow_Pitch=-90
+    Shoulder_Stow_Yaw=0
+    Shoulder_Stow_Roll=0
+    Shoulder_Aim_Pitch_Offset=0
+    Shoulder_Aim_Yaw_Offset=0
+    Shoulder_Aim_Roll_Offset=0
+    ShoulderSide1=1
+    ShoulderSide2=2
+    ShoulderSide3=1
+    ShoulderSide4=2
+
+    AimRight=0
+    AimLeft=0
+    GunsStowed=1
+    FireEnabled=1
+    Debug=0
+    WalkOverWrite=0
+    CanBoost=1
+
+    CameraSide = 1
+    CameraSideOffset = 30
+
+    EngineVolume = 0.45
+    EngineCurrentVol = 0
+
+    SlideReady = 0
+    SlideVol = 0
+    SlideTargetVol = 0
+    SlideVolMax = 0.35
+    SlidePitchMin = 70
+    SlidePitchMax = 115
+
+    AirNarrow = 0
+    AirNarrowUp = 2.5
+    AirNarrowDown = 3.5
+    AirNarrowAmount = 0.10
+
+    BoostWasOn = 0
+    BoostSoundPlaying = 0
+
+    # ============================================================
+    # OVERBOOST SETTINGS
+    # 0 = idle, 1 = charging, 2 = launching
+    # ============================================================
+    OverboostState = 0
+    OverboostChargeStart = 0
+    OverboostLaunchStart = 0
+    OverboostCooldownUntil = 0
+    OverboostDir = vec(0,0,0)
+
+    OverboostBoosters = 0
+    OverboostCharging = 0
+    OverboostCooldown = 0
+    OverboostChargeVal = 0
+
+    OverboostChargeDuration = 2
+    OverboostLaunchDuration = 2
+    OverboostCooldownDuration = 10
+
+    OverboostLaunchSpeed = 2500
+    OverboostLaunchEndSpeed = 4000
+
+    #      (  )
+    OverboostSteerSpeed = 220
+
+    #     
+    ObLookAhead = 140    #    
+    ObHoverClear = 0     #    
+    ObRiseSpeed = 700    # .  
+    ObFallSpeed = 900    # .  
+    ObFollowGain = 5     #    
+
+    # ============================================================
+    # ZOOM (universal) INIT
+    # ============================================================
+    LastZMIn = ZMIn
+    LastZMOut = ZMOut
+    ZMInAcc = 0
+    ZMOutAcc = 0
+    ZoomLock = 0
+
+    function zoomIn() {
+        if(ThirdPerson) {
+            if(ZMState < 0) {
+                ZMState++
+            }
+        } else {
+            if(ZMState < FOV:count()-1) {
+                ZMState++
+            }
+        }
+    }
+
+    function zoomOut() {
+        if(ThirdPerson) {
+            if(ZMState > -10) {
+                ZMState--
+            }
+        } else {
+            if(ZMState > 0) {
+                ZMState--
+            }
+        }
+    }
+
+    # ============================================================
+    # WEIGHT SHIFT + FIRE STANCE SETTINGS
+    # ============================================================
+    WeightShift = 0
+    WeightTarget = 0
+    FireStance = 0
+
+    StrafeStepOut = 23
+    StrafeStepFollow = 8
+    WeightSide = 3
+    WeightRoll = 8
+
+    FireStep = 23
+    FireSpread = 6
+    FireTwist = 3
+
+    # ============================================================
+    # LEG PART POSITION SETTINGS
+    # ============================================================
+    ThighLength = 60
+    ShinLength = 50
+
+    #     Pelvis
+    HipHeightOffset = 0
+    #     (  Leg_Width)
+    HipSideOffset = 0
+    #   /
+    HipForwardOffset = 0
+    #     
+    KneeForwardOffset = 0
+    #     
+    FootForwardOffset = 0
+
+    Length_A = ThighLength
+    Length_B = ShinLength
+    Length_A2 = Length_A*Length_A
+    Length_B2 = Length_B*Length_B
+    Length_AB = Length_A+Length_B
+    Length_BA2 = 2*Length_A*Length_B
+
+    # ============================================================
+    # LEG TRAIL SETTINGS
+    # ============================================================
+    LegTrail = 0
+    LegTrailTarget = 0
+    LegTrailMax = 60
+
+    # ============================================================
+    # MOVE CROUCH SETTINGS
+    # ============================================================
+    MoveCrouch = 0
+    MoveCrouchAmount = 5
+
+    Leg_Stand_Width=Edit ? Leg_Width : Leg_Stand_Width
+    LHeight=vec(Leg_Forward_Offset+KneeForward,Leg_Stand_Width,-Height)
+    RHeight=vec(Leg_Forward_Offset+KneeForward,-Leg_Stand_Width,-Height)
+
+    function angle shoulderStowAng() {
+        return Base:toWorld(ang(Shoulder_Stow_Pitch, Shoulder_Stow_Yaw, Shoulder_Stow_Roll))
+    }
+
+    function number setupShoulder(Index, ShoulderBase:entity) {
+        if(!ShoulderBase | !Base) { return 0 }
+
+        holoCreate(Index,ShoulderBase:toWorld(vec(0,0,0)),vec(0),ShoulderBase:toWorld(ang(0,0,0)),vec(255),"cube")
+
+        local ShoulderChildren = ShoulderBase:children()
+        rangerFilter(ShoulderChildren)
+
+        CamFilter:pushEntity(ShoulderBase)
+        CamFilter:pushEntity(holoEntity(Index))
+        foreach(I,E:entity=ShoulderChildren){ CamFilter:pushEntity(E) }
+
+        local ShoulderLocalPos = Base:toLocal(ShoulderBase:pos())
+        local Y = ShoulderLocalPos:y()
+        local Side = 2
+
+        if(abs(Y) < 1) {
+            if((Index % 2) == 1) { Side = 1 } else { Side = 2 }
+        } elseif(Y >= 0) {
+            Side = 1
+        }
+
+        if(Index == 13) { ShoulderSide1 = Side }
+        elseif(Index == 14) { ShoulderSide2 = Side }
+        elseif(Index == 15) { ShoulderSide3 = Side }
+        elseif(Index == 16) { ShoulderSide4 = Side }
+
+        ShoulderBase:parentTo(holoEntity(Index))
+        holoParent(Index,Base)
+        holoPos(Index,Base:toWorld(ShoulderLocalPos))
+        holoAng(Index,shoulderStowAng())
+        holoEntity(Index):propFreeze(1)
+        ShoulderBase:propFreeze(1)
+
+        for(I=1,ShoulderChildren:count()){ ShoulderChildren[I,entity]:parentTo(ShoulderBase) }
+
+        return 1
+    }
+
+    function stowShoulders() {
+        if(Base) {
+            local StowAng = shoulderStowAng()
+            if(ShoulderHoloReady1) { holoAng(13,StowAng) }
+            if(ShoulderHoloReady2) { holoAng(14,StowAng) }
+            if(ShoulderHoloReady3) { holoAng(15,StowAng) }
+            if(ShoulderHoloReady4) { holoAng(16,StowAng) }
+        }
+    }
+
+    function two_seg_ik(NHipA, NHipB, NKnee, Pelvis:entity, Target:vector) {
+        local HipA = holoEntity(NHipA)
+        local AxisLocal = Pelvis:toLocalAxis(Target - HipA:pos())
+        holoAng(NHipA, Pelvis:toWorld(ang(0, 0, atan(AxisLocal:z(), AxisLocal:y()) + 90)))
+
+        local HipB = holoEntity(NHipB)
+        local ToTarget = Target - HipB:pos()
+        local AxisLocal2 = HipA:toLocalAxis(ToTarget)
+        local Distance = AxisLocal2:length()
+
+        if(Distance > Length_AB) { Distance = Length_AB }
+        elseif(Distance < 1) { Distance = 1 }
+
+        local D2 = Distance*Distance
+        local HipArg = (D2 + Length_A2 - Length_B2) / (2*Distance*Length_A)
+        local KneeArg = (Length_B2 + Length_A2 - D2) / Length_BA2
+
+        HipArg = clamp(HipArg,-1,1)
+        KneeArg = clamp(KneeArg,-1,1)
+
+        holoAng(NHipB, HipA:toWorld(ang(atan(-AxisLocal2:x(), AxisLocal2:z()) + acos(HipArg), 180, 0)))
+        holoAng(NKnee, HipB:toWorld(ang(acos(KneeArg) + 180, 0, 0)))
+    }
+
+    runOnPlayerConnect(1)
+
+    Mass = 1
+    if(Base) {
+        Mass = Base:mass()
+        MaxFallZ = Base:pos():z()
+    }
+
+    rangerPersist(1)
+    if(Base) { rangerFilter(Base:getConnectedEntities()) }
+    rangerHitWater(0)
+
+    if(Gun_Right_Ent) { CamFilter:pushEntity(Gun_Right_Ent) }
+    if(Gun_Left_Ent) { CamFilter:pushEntity(Gun_Left_Ent) }
+
+    if(Base) {
+        foreach(I,E:entity=Base:getConstraints()){ CamFilter:pushEntity(E) }
+        foreach(I,E:entity=Base:children()){ CamFilter:pushEntity(E) }
+    }
+
+    rangerFilter(players())
+
+    CamPos=FP_CamPos
+
+    if(Base) {
+        Base:propInertia(vec(3500,3500,3500))
+    }
+
+    holoCreate(1,Pelvis:toWorld(vec(0,0,0)),vec(0),Pelvis:toWorld(ang(0,0,0)),vec(255),"cube")
+    local Children=Pelvis:children()
+    rangerFilter(Children)
+    Pelvis:parentTo(holoEntity(1))
+    holoPos(1,Base:toWorld(Offset))
+    holoAng(1,Base:toWorld(ang(0,0,0)))
+    holoParent(1,Base)
+    for(I=1,Children:count()){ Children[I,entity]:parentTo(Pelvis) }
+
+    holoCreate(2,holoEntity(1):toWorld(vec(HipForwardOffset, Leg_Width + HipSideOffset, -HipHeightOffset)),vec(0),holoEntity(1):toWorld(ang(0,0,0)),vec(255),"cube")
+    holoParent(2,1)
+
+    holoCreate(3,LHip:toWorld(vec(0,0,0)),vec(0),LHip:toWorld(ang(0,0,0)),vec(255),"cube")
+    local ChildrenL=LHip:children()
+    rangerFilter(ChildrenL)
+    LHip:parentTo(holoEntity(3))
+    holoPos(3,holoEntity(2):toWorld(vec(0,0,0)))
+    holoAng(3,holoEntity(2):toWorld(ang(0,0,0)))
+    holoParent(3,2)
+    for(I=1,ChildrenL:count()){ ChildrenL[I,entity]:parentTo(LHip) }
+
+    holoCreate(4,LThigh:toWorld(vec(0,0,0)),vec(0),LThigh:toWorld(ang(0,0,0)),vec(255),"cube")
+    local ChildrenLT=LThigh:children()
+    rangerFilter(ChildrenLT)
+    LThigh:parentTo(holoEntity(4))
+    holoPos(4,holoEntity(3):toWorld(vec(KneeForwardOffset, 0, Length_A)))
+    holoAng(4,holoEntity(3):toWorld(ang(0,0,0)))
+    holoParent(4,3)
+    for(I=1,ChildrenLT:count()){ ChildrenLT[I,entity]:parentTo(LThigh) }
+
+    holoCreate(5,LFoot:toWorld(vec(0,0,0)),vec(0),LFoot:toWorld(ang(0,0,0)),vec(255),"cube")
+    local ChildrenLF=LFoot:children()
+    rangerFilter(ChildrenLF)
+    LFoot:parentTo(holoEntity(5))
+    holoPos(5,holoEntity(4):toWorld(vec(FootForwardOffset, 0, Length_B)))
+    holoAng(5,holoEntity(4):toWorld(ang(0,0,0)))
+    holoParent(5,4)
+    for(I=1,ChildrenLF:count()){ ChildrenLF[I,entity]:parentTo(LFoot) }
+
+    holoCreate(7,holoEntity(1):toWorld(vec(HipForwardOffset, -Leg_Width - HipSideOffset, -HipHeightOffset)),vec(0),holoEntity(1):toWorld(ang(0,0,0)),vec(255),"cube")
+    holoParent(7,1)
+
+    holoCreate(8,RHip:toWorld(vec(0,0,0)),vec(0),RHip:toWorld(ang(0,0,0)),vec(255),"cube")
+    local ChildrenR=RHip:children()
+    rangerFilter(ChildrenR)
+    RHip:parentTo(holoEntity(8))
+    holoPos(8,holoEntity(7):toWorld(vec(0,0,0)))
+    holoAng(8,holoEntity(7):toWorld(ang(0,0,0)))
+    holoParent(8,7)
+    for(I=1,ChildrenR:count()){ ChildrenR[I,entity]:parentTo(RHip) }
+
+    holoCreate(9,RThigh:toWorld(vec(0,0,0)),vec(0),RThigh:toWorld(ang(0,0,0)),vec(255),"cube")
+    local ChildrenRT=RThigh:children()
+    rangerFilter(ChildrenRT)
+    RThigh:parentTo(holoEntity(9))
+    holoPos(9,holoEntity(8):toWorld(vec(KneeForwardOffset, 0, Length_A)))
+    holoAng(9,holoEntity(8):toWorld(ang(0,0,0)))
+    holoParent(9,8)
+    for(I=1,ChildrenRT:count()){ ChildrenRT[I,entity]:parentTo(RThigh) }
+
+    holoCreate(10,RFoot:toWorld(vec(0,0,0)),vec(0),RFoot:toWorld(ang(0,0,0)),vec(255),"cube")
+    local ChildrenRF=RFoot:children()
+    rangerFilter(ChildrenRF)
+    RFoot:parentTo(holoEntity(10))
+    holoPos(10,holoEntity(9):toWorld(vec(FootForwardOffset, 0, Length_B)))
+    holoAng(10,holoEntity(9):toWorld(ang(0,0,0)))
+    holoParent(10,9)
+    for(I=1,ChildrenRF:count()){ ChildrenRF[I,entity]:parentTo(RFoot) }
+
+    holoCreate(11,Gun_Right:toWorld(vec(0,0,0)),vec(0),Gun_Right:toWorld(ang(0,0,0)),vec(255),"cube")
+    local ChildrenGR=Gun_Right:children()
+    rangerFilter(ChildrenGR)
+    Gun_Right:parentTo(holoEntity(11))
+    holoPos(11,Base:toWorld(ArmRBase+ArmOffset))
+    holoAng(11,Base:toWorld(ang(35,-25,-25)))
+    holoParent(11,Base)
+    holoEntity(11):propFreeze(1)
+    for(I=1,ChildrenGR:count()){ ChildrenGR[I,entity]:parentTo(Gun_Right) }
+
+    holoCreate(12,Gun_Left:toWorld(vec(0,0,0)),vec(0),Gun_Left:toWorld(ang(0,0,0)),vec(255),"cube")
+    local ChildrenGL=Gun_Left:children()
+    rangerFilter(ChildrenGL)
+    Gun_Left:parentTo(holoEntity(12))
+    holoPos(12,Base:toWorld(ArmLBase+ArmOffset))
+    holoAng(12,Base:toWorld(ang(35,25,25)))
+    holoParent(12,Base)
+    holoEntity(12):propFreeze(1)
+    for(I=1,ChildrenGL:count()){ ChildrenGL[I,entity]:parentTo(Gun_Left) }
+
+    if(Base) {
+        Cam_Hold=Base:angles()
+        Base:soundPlay(9,0,"ambient/machines/spin_loop.wav")
+        soundPitch(9,30)
+        soundVolume(9,0.1)
+    }
+
+    timer("update",50)
+
+}elseif(playerConnectClk()){
+    rangerFilter(players())
+
+}elseif(clk("update")){
+    timer("update",50)
+    local Curtime = curtime()
+
+    KW = clamp((Seat:driver():keyForward() | Seat:driver():keyPressed("w") | Seat:driver():keyPressed("W")) + (WalkOverWrite*Debug), 0, 1)
+    KA = clamp(Seat:driver():keyLeft() | Seat:driver():keyPressed("a") | Seat:driver():keyPressed("A"), 0, 1)
+    KS = clamp(Seat:driver():keyBack() | Seat:driver():keyPressed("s") | Seat:driver():keyPressed("S"), 0, 1)
+    KD = clamp(Seat:driver():keyRight() | Seat:driver():keyPressed("d") | Seat:driver():keyPressed("D"), 0, 1)
+
+    Shift = Seat:driver():keySprint()
+    Space = Seat:driver():keyJump()
+    Duck = Seat:driver():keyDuck()
+    Alt = Seat:driver():keyWalk()
+    Mouse1 = Seat:driver():keyAttack1()
+    Mouse2 = Seat:driver():keyAttack2()
+    XKey = Seat:driver():keyPressed("x") | Seat:driver():keyPressed("X")
+    CKey = Seat:driver():keyPressed("c") | Seat:driver():keyPressed("C")
+    VKey = Seat:driver():keyPressed("v") | Seat:driver():keyPressed("V")
+    BKey = Seat:driver():keyPressed("b") | Seat:driver():keyPressed("B")
+
+    AllPartsOK=Base&Pelvis&Seat&RHip&LHip&LFoot&RFoot&LThigh&RThigh
+    Active = (Seat:driver():isPlayer()+(Debug))*AllPartsOK
+
+    if((!Active) & OverboostState){
+        OverboostState = 0
+        OverboostBoosters = 0
+        OverboostCharging = 0
+        OverboostChargeVal = 0
+        if(Base){
+            Base:propGravity(1)
+            Base:propSetVelocity(vec())
+        }
+    }
+
+    if(changed(BKey)&BKey&Active){
+        if(Shift){
+            FireEnabled = !FireEnabled
+        }else{
+            CameraSide = -CameraSide
+        }
+    }
+
+    local ShoulderAnyReady = ShoulderHoloReady1 | ShoulderHoloReady2 | ShoulderHoloReady3 | ShoulderHoloReady4
+    local BasePos = Base:pos()
+    local BaseAngles = Base:angles()
+    local BaseYaw = BaseAngles:yaw()
+    local BasePitch = BaseAngles:pitch()
+    local BaseRoll = BaseAngles:roll()
+    local CamPitch = CamAng:pitch()
+    local CamYaw = CamAng:yaw()
+    local Vel = Base:vel()
+    local VelL = Base:velL()
+    local Pelvis = holoEntity(1)
+    local GroundSpeed = vec(Vel:x(),Vel:y(),0):length()
+    local SpeedRef = max(Move_Speed,1)
+
+    #   
+    if(Base){
+        holoPos(11, Base:toWorld(ArmRBase + ArmOffset))
+        holoPos(12, Base:toWorld(ArmLBase + ArmOffset))
+    }
+
+    if(!Active | !ShoulderAnyReady){
+        if(ShoulderMode | (ShoulderStowUntil > 0)){ stowShoulders() }
+        if(Base & !ShoulderMode & !GunsStowed){
+            holoAng(11,Base:toWorld(ang(35,-25,-25)))
+            holoAng(12,Base:toWorld(ang(35,25,25)))
+            GunsStowed=1
+        }
+        ShoulderMode=0
+        ShoulderDeploy=0
+        ShoulderStowUntil=0
+    }
+
+    #    C (X  )
+    if(changed(CKey)&CKey&Active&ShoulderAnyReady){
+        ShoulderMode=!ShoulderMode
+        if(ShoulderMode){
+            AimLeft=0
+            AimRight=0
+            ShoulderDeploy=1
+            ShoulderDeployTime=Curtime+ShoulderDeployDelay
+            ShoulderStowUntil=0
+            GunsStowed=1
+            holoAng(11,Base:toWorld(ang(35,-25,-25)))
+            holoAng(12,Base:toWorld(ang(35,25,25)))
+        }else{
+            ShoulderDeploy=0
+            ShoulderStowUntil=Curtime+Shoulder_Stow_Time
+        }
+    }
+
+    if((ShoulderMode & ShoulderDeploy) & (Curtime >= ShoulderDeployTime)){ ShoulderDeploy=0 }
+
+    if(changed(VKey) & VKey & Active){
+        WalkMode = !WalkMode
+        if(WalkMode){
+            CycleTime = systime()
+            Step = 0
+            SoundCycleTime = systime()
+            Base:propSetVelocityInstant(vec())
+            Base:propSetVelocity(vec())
+        }
+    }
+
+    if(changed(Alt)&Alt){ ThirdPerson=!ThirdPerson }
+
+    # ---- ZOOM OUTPUT ----
+    CamFOV=FOV[clamp(ZMState+1,1,FOV:count()),number]
+
+    if(ZMState<0){
+        CamDist=(TP_BaseCamDist + (TP_CamDist/5)*(abs(ZMState)))*ThirdPerson
+    }else{
+        CamDist=TP_BaseCamDist*ThirdPerson
+    }
+
+    if(ThirdPerson){
+        CamPos = vec(TP_CamPos:x(), -CameraSideOffset * CameraSide, TP_CamPos:z())
+    }else{
+        CamPos = FP_CamPos
+    }
+
+    local Ground_Ranger = rangerOffsetHull(RangerDist, BasePos, -ZAxis, RangerHull)
+    local Distance = Ground_Ranger:distance()+Offset:z()
+    local EffectiveSpace = Space & !WalkMode
+
+    On_Ground = Ground_Ranger:hit() & (Distance < StandHeight + 25) & (!EffectiveSpace | (BoostPowerVal == 0))
+
+    if(changed(On_Ground) & (OverboostState == 0)){
+        Base:propGravity(!On_Ground)
+
+        if(On_Ground){
+            local FallDistance = MaxFallZ - BasePos:z()
+            local ImpactSpeed = -Vel:z()
+
+            if(((FallDistance > FallFXHeight) | (ImpactSpeed > FallFXSpeed)) & (Curtime > (LastLandTime + LandingFXCooldown))){
+                LastLandTime = Curtime
+                if(Base){
+                    Base:emitSound("ambient/machines/thumper_hit.wav", 100, 100)
+                    Base:emitSound("ambient/machines/thumper_top.wav", 90, 90)
+                }
+            }
+
+            MaxFallZ = BasePos:z()
+        } else {
+            MaxFallZ = BasePos:z()
+        }
+    }
+
+    if((!On_Ground) & (OverboostState == 0)){
+        if(BasePos:z() > MaxFallZ) { MaxFallZ = BasePos:z() }
+    }
+
+    # ---- MOVE CROUCH ----
+    local CrouchTarget = 0
+    if(On_Ground & (OverboostState == 0)){
+        CrouchTarget = clamp(GroundSpeed / max(Move_Speed,1), 0, 1)
+    }
+    MoveCrouch = MoveCrouch + (CrouchTarget - MoveCrouch) * 0.10
+
+    FX = (KW | KA | KS | KD) & On_Ground & (Vel:z() > -15) & !WalkMode
+
+    # ============================================================
+    # OVERBOOST STATE MACHINE
+    #    applyForce  (OB_Skip),
+    #    propSetVelocity / Instant.
+    # ============================================================
+    OverboostCharging = 0
+    OverboostBoosters = 0
+    OverboostCooldown = max(0, OverboostCooldownUntil - Curtime)
+    local OB_Skip = 0
+    local ObZVel = 0
+
+    #   X
+    if(changed(XKey)&XKey&Active&!Edit&!WalkMode&(OverboostState==0)&(Curtime>=OverboostCooldownUntil)&CanBoost&Base){
+        OverboostState = 1
+        OverboostChargeStart = Curtime
+        OverboostChargeVal = 0
+
+        Base:propGravity(0)
+        Base:propSetVelocityInstant(vec())
+
+        Base:emitSound("ambient/machines/thumper_hit.wav", 90, 45)
+    }
+
+    #  1:  =  
+    if((OverboostState == 1) & Base){
+        OverboostCharging = 1
+        OB_Skip = 1
+
+        local CT = clamp((Curtime - OverboostChargeStart) / max(OverboostChargeDuration, 0.01), 0, 1)
+        OverboostChargeVal = CT
+
+        Base:propSetVelocity(vec())
+
+        if(CT >= 1){
+            OverboostState = 2
+            OverboostLaunchStart = Curtime
+
+            local Dir = ang(0, CamYaw, 0):forward()
+            Dir = vec(Dir:x(), Dir:y(), 0)
+
+            if(Dir:length() < 0.1){
+                Dir = Base:forward()
+                Dir = vec(Dir:x(), Dir:y(), 0)
+            }
+
+            OverboostDir = Dir:normalized()
+
+            Base:propSetVelocityInstant(OverboostDir * OverboostLaunchSpeed)
+            Base:emitSound("npc/waste_scanner/grenade_fire.wav", 100, 75)
+        }
+    }
+    #  2:  +   +  
+    elseif((OverboostState == 2) & Base){
+        OverboostBoosters = 1
+        OB_Skip = 1
+
+        local LT = clamp((Curtime - OverboostLaunchStart) / max(OverboostLaunchDuration, 0.01), 0, 1)
+        OverboostChargeVal = 1 - LT
+
+        # --- Mouse steering:    yaw  ---
+        local CurrentYaw = OverboostDir:toAngle():yaw()
+        local Diff = CamYaw - CurrentYaw
+        if(Diff > 180){ Diff -= 360 }
+        if(Diff < -180){ Diff += 360 }
+        local MaxStep = OverboostSteerSpeed * 0.05
+        Diff = clamp(Diff, -MaxStep, MaxStep)
+        if(abs(Diff) > 0.01){
+            OverboostDir = OverboostDir:rotateAroundAxis(ZAxis, Diff):normalized()
+        }
+
+        # --- Terrain following:       ---
+        local ProbeOrigin = BasePos + OverboostDir*ObLookAhead + vec(0,0,Height)
+        local GRa = rangerOffsetHull(Height*4, ProbeOrigin, -ZAxis, RangerHull)
+        local GroundAheadZ = GRa:hit() ? GRa:pos():z() : (BasePos:z() - (StandHeight + 25))
+
+        local DesiredZ = GroundAheadZ + StandHeight + 25 + ObHoverClear
+        local ZErr = DesiredZ - BasePos:z()
+        ObZVel = clamp(ZErr * ObFollowGain, -ObFallSpeed, ObRiseSpeed)
+
+        #       
+        local GRn = rangerOffsetHull(Height*4, BasePos + vec(0,0,Height), -ZAxis, RangerHull)
+        if(GRn:hit() & (BasePos:z() - GRn:pos():z() < 80)){
+            ObZVel = ObRiseSpeed
+        }
+
+        local SpeedNow = OverboostLaunchSpeed + (OverboostLaunchEndSpeed - OverboostLaunchSpeed) * LT
+        Base:propSetVelocity(OverboostDir*SpeedNow + vec(0,0,ObZVel))
+
+        if(LT >= 1){
+            OverboostState = 0
+            OverboostBoosters = 0
+            OverboostChargeVal = 0
+            OverboostCooldownUntil = Curtime + OverboostCooldownDuration
+            OB_Skip = 0
+
+            Base:propGravity(!On_Ground)
+            MaxFallZ = BasePos:z()
+        }
+    }else{
+        OverboostChargeVal = 0
+    }
+
+    if(OverboostState == 2){
+        AirTuck = 1
+    } elseif(OverboostState == 1){
+        AirTuck = clamp(AirTuck + 0.15, 0, 1)
+    } elseif(On_Ground){
+        AirTuck = clamp(AirTuck - AirTuckDownSpeed, 0, 1)
+    } else {
+        AirTuck = clamp(AirTuck + AirTuckUpSpeed, 0, 1)
+    }
+
+    if(!On_Ground){
+        AirNarrow = clamp(AirNarrow + AirNarrowUp*0.05, 0, 1)
+    }else{
+        AirNarrow = clamp(AirNarrow - AirNarrowDown*0.05, 0, 1)
+    }
+
+    local StanceW = Leg_Stand_Width * (1 - AirNarrow*AirNarrowAmount)
+    LHeight = vec(Leg_Forward_Offset+KneeForward, StanceW, -Height)
+    RHeight = vec(Leg_Forward_Offset+KneeForward, -StanceW, -Height)
+
+    local MoveF = Pelvis:forward()
+    local MoveR = Pelvis:right()
+    local MoveU = Pelvis:up()
+
+    # ---- LEG TRAIL ----
+    local MoveFh = vec(MoveF:x(), MoveF:y(), 0)
+    if(MoveFh:length() > 0.01){ MoveFh = MoveFh:normalized() } else { MoveFh = vec(0,0,0) }
+
+    local FwdComp = vec(Vel:x(),Vel:y(),0):dot(MoveFh)
+
+    LegTrailTarget = 0
+    if(On_Ground & (OverboostState == 0)){
+        LegTrailTarget = clamp(FwdComp / max(Move_Speed,1), -1, 1) * LegTrailMax
+        if(WalkMode){ LegTrailTarget = LegTrailTarget * 0.5 }
+    }
+
+    LegTrail = LegTrail + (LegTrailTarget - LegTrail) * 0.15
+    local TrailOff = MoveFh * (-LegTrail)
+
+    # ---- WEIGHT SHIFT + FIRE STANCE ----
+    if(OverboostState != 0){
+        WeightTarget = 0
+        FireStance = FireStance + (0 - FireStance) * 0.18
+    }else{
+        local StrafeIn = KD - KA
+        WeightTarget = StrafeIn
+
+        local WantStanceR = Mouse2 & (AimRight >= 1) & FireEnabled & !ShoulderMode & !Edit
+        local WantStanceL = Mouse1 & (AimLeft >= 1) & FireEnabled & !ShoulderMode & !Edit
+
+        local StanceTarget = 0
+        if(WantStanceR & !WantStanceL){ StanceTarget = 1 }
+        elseif(WantStanceL & !WantStanceR){ StanceTarget = -1 }
+
+        FireStance = FireStance + (StanceTarget - FireStance) * 0.15
+    }
+
+    WeightShift = WeightShift + (WeightTarget - WeightShift) * 0.12
+
+    local StanceAbs = abs(FireStance)
+    local BodyShift = WeightShift * WeightSide
+
+    local SideStepL = 0
+    local SideStepR = 0
+    if(WeightShift > 0){
+        SideStepR = WeightShift * StrafeStepOut
+        SideStepL = WeightShift * StrafeStepFollow
+    }else{
+        SideStepL = WeightShift * StrafeStepOut
+        SideStepR = WeightShift * StrafeStepFollow
+    }
+
+    local StanceOffL = MoveF*(-FireStance*FireStep) + MoveR*(SideStepL - StanceAbs*FireSpread - BodyShift)
+    local StanceOffR = MoveF*(FireStance*FireStep) + MoveR*(SideStepR + StanceAbs*FireSpread - BodyShift)
+    StanceOffL = StanceOffL:setZ(0)
+    StanceOffR = StanceOffR:setZ(0)
+
+    local Movement_Direction = ((MoveF*(KW-KS)) + (MoveR*(KD-KA)) + (MoveU*(BoostPowerVal>0)*(EffectiveSpace-Duck*!On_Ground))):normalized()
+    local HasMoveInput = (KW | KA | KS | KD)
+
+    if(OverboostState != 0){
+        Movement_Direction = vec()
+        HasMoveInput = 0
+    }
+
+    local HorizontalInput = (MoveF*(KW-KS)) + (MoveR*(KD-KA))
+    if(HorizontalInput:length() > 0) { HorizontalInput = HorizontalInput:normalized() } else { HorizontalInput = vec() }
+
+    if(!WalkMode){
+        if(TurnLimitSpeed < Move_Speed){
+            TurnLimitSpeed = clamp(TurnLimitSpeed + TurnRecoverRate*0.05, Move_Speed_Min, Move_Speed)
+        }
+
+        if(Active & On_Ground & HasMoveInput & (HorizontalInput:length() > 0.1) & (LastInputDir:length() > 0.1)){
+            local TurnDot = HorizontalInput:dot(LastInputDir)
+            if((TurnDot < TurnDotLimit) & (CurrentMoveSpeed > Move_Speed_Min*1.35) & (Curtime >= TurnPenaltyUntil)){
+                TurnLimitSpeed = max(TurnMinLimit, CurrentMoveSpeed*TurnPenaltyScale)
+                CurrentMoveSpeed = TurnLimitSpeed
+                TurnPenaltyUntil = Curtime + 0.25
+            }
+        }
+
+        if(HasMoveInput & (HorizontalInput:length() > 0.1)) { LastInputDir = HorizontalInput } else { LastInputDir = vec() }
+    } else {
+        TurnLimitSpeed = WalkSpeed
+        LastInputDir = HorizontalInput
+    }
+
+    if (WalkMode) {
+        CurrentMoveSpeed = WalkSpeed
+    } else {
+        if(Active & HasMoveInput) {
+            if(CurrentMoveSpeed < Move_Speed_Min) { CurrentMoveSpeed = Move_Speed_Min }
+            local AccelStep = Move_Accel*0.05
+            if(CurrentMoveSpeed < TurnLimitSpeed) { AccelStep = AccelStep*TurnAccelMult }
+            CurrentMoveSpeed = clamp(CurrentMoveSpeed + AccelStep, Move_Speed_Min, Move_Speed)
+            if(CurrentMoveSpeed > TurnLimitSpeed) { CurrentMoveSpeed = TurnLimitSpeed }
+        } else {
+            CurrentMoveSpeed = clamp(CurrentMoveSpeed - Move_Decel*0.05, 0, Move_Speed)
+        }
+    }
+
+    if(OverboostState != 0){
+        CurrentMoveSpeed = 0
+    }
+
+    local PrevXLean = clamp(XAng*0.2,-45,35)
+    local PrevZLean = clamp(ZAng*0.16 + (-VelL:y()*0.0032*((KA|KD))),-15,15)
+
+    #    /   
+    local ObPitchTilt = clamp(-ObZVel * 0.02, -14, 14)
+
+    local BodyVisualAng = ang(
+        CamPitch/(1+On_Ground) + PrevXLean + ObPitchTilt,
+        BaseYaw + FireStance*FireTwist,
+        BaseRoll*0.25 + PrevZLean + WeightShift*WeightRoll
+    )
+    holoAng(1,BodyVisualAng)
+
+    # : - +  
+    if(Base){
+        holoPos(1, Base:toWorld(Offset + vec(0, -BodyShift, -MoveCrouch * MoveCrouchAmount * 0.35)))
+    }
+
+    if(OverboostState == 0){
+        if(On_Ground){ BoostPowerVal += 0.05*!EffectiveSpace }
+        else{
+            BoostPowerVal += 0.005*!EffectiveSpace
+            BoostPowerVal -= 0.005*EffectiveSpace
+        }
+        BoostPowerVal = clamp(BoostPowerVal,0,1)
+    }
+
+    #  :    = 
+    local StandTarget = StandHeight - MoveCrouch * MoveCrouchAmount
+    local Stand_Force = vec(0,0,(StandTarget-Distance)*5)*On_Ground
+
+    local DampXY = Move_Damping
+    if (WalkMode) {
+        DampXY = 0.85
+    } elseif(!HasMoveInput) {
+        DampXY = Coast_Damping
+    }
+
+    local Damping_Force = -Vel*vec(DampXY,DampXY,0.1+0.8*On_Ground)
+
+    local DriveSpeed = CurrentMoveSpeed
+    if((EffectiveSpace | Duck) & (BoostPowerVal > 0)) { DriveSpeed = Move_Speed }
+    if(!WalkMode & (DriveSpeed > TurnLimitSpeed)) { DriveSpeed = TurnLimitSpeed }
+
+    local Move_Force = Movement_Direction*DriveSpeed*CanBoost
+
+    #         
+    if(changed(Shift)&Shift&CanBoost&(BoostPowerVal>=0.33) & !WalkMode & (OverboostState==0) & (Curtime >= OverboostCooldownUntil)){
+        if(KW|KS|KA|KD){
+            BoostDir = vec(KW-KS,KA-KD,0):rotateAroundAxis(vec(0,1,0),BasePitch*!On_Ground):normalized()
+            CanBoost=0
+            timer("unboost",1)
+            Base:propSetVelocityInstant(vec()-Vel*0.5)
+            Base:propSetVelocity(vec()-Vel*0.5)
+            BoostPowerVal -= 0.33
+            Base:emitSound("npc/waste_scanner/grenade_fire.wav",100,100)
+        }
+    }
+
+    local BoostVal = BoostDir:rotateAroundAxis(ZAxis,CamYaw)*1500
+
+    if(!OB_Skip){
+        Base:applyForce(((Ground_Ranger:entity():vel()*GroundVelScale) + BoostVal + Stand_Force + Damping_Force + Move_Force)*Mass)
+    }
+
+    local Ang_Damping_Force = -Base:angVel()*10
+    XAng = clamp(VelL:x()*0.01,-45,45)+BoostDir:x()*75
+    ZAng = -clamp(VelL:y()*0.01,-45,45)-BoostDir:y()*75
+
+    local NewXLean = clamp(XAng*0.2,-45,35)
+    local NewZLean = clamp(ZAng*0.16 + (-VelL:y()*0.0032*((KA|KD))),-15,15)
+    local BodyForceAng = ang(CamPitch/(1+On_Ground) + NewXLean, CamYaw, BaseRoll*0.25 + NewZLean)
+
+    #            
+    if(OverboostState == 2){
+        BodyForceAng = ang(ObPitchTilt, OverboostDir:toAngle():yaw(), 0)
+    }
+
+    Base:applyAngForce((Base:toLocal(BodyForceAng)*45 + Ang_Damping_Force)*Mass)
+
+    local IsMoving = HasMoveInput & On_Ground & WalkMode
+    local StepDuration = 0.8
+
+    if(IsMoving){
+        StepTime = (systime() - CycleTime) / StepDuration
+        if(StepTime >= 1){
+            StepTime -= 1
+            CycleTime = systime() - (StepTime * StepDuration)
+            Step = !Step
+        }
+
+        if(systime() - SoundCycleTime >= SoundStepDuration){
+            SoundCycleTime = systime()
+            if(On_Ground){
+                local FootEnt = Step ? holoEntity(5) : holoEntity(10)
+                local SpeedPitch = clamp(Base:vel():length() * 0.15, 0, 25)
+                local FinalPitch = clamp(StepSoundPitch + SpeedPitch + random(-5, 5), 50, 150)
+                FootEnt:emitSound("npc/dog/dog_footstep2.wav", 80, FinalPitch, StepSoundVolume)
+                FootEnt:emitSound("npc/dog/dog_servo5.wav", 80, FinalPitch * 0.6, StepSoundVolume * 0.5)
+            }
+        }
+    } else {
+        StepTime = 0
+        CycleTime = systime()
+        SoundCycleTime = systime()
+    }
+
+    local LeanOffset = vec(-XAng,ZAng,0):rotateAroundAxis(ZAxis,BaseYaw)
+    local FootPitch = clamp(-CamPitch/(1+On_Ground) + NewXLean,-45,55)
+    local SplayNow = FootSplay * (1 - AirNarrow*0.25)
+
+    local FootAngL = Pelvis:toWorld(ang(FootPitch, SplayNow, 0))
+    local FootAngR = Pelvis:toWorld(ang(FootPitch, -SplayNow, 0))
+
+    #      
+    if(On_Ground){
+        FootAngL = ang(0, BodyVisualAng:yaw() + SplayNow, 0)
+        FootAngR = ang(0, BodyVisualAng:yaw() - SplayNow, 0)
+    }
+
+    local LTarget = Pelvis:toWorld(LHeight*(0.9+(0.05*(KD-KA)))) + LeanOffset
+    local RTarget = Pelvis:toWorld(RHeight*(0.9+(0.05*(KA-KD)))) + LeanOffset
+
+    local AirOffset = MoveU*(AirTuck*AirTuckHeight) - MoveF*(AirTuck*AirTuckForward)
+    LTarget += AirOffset + MoveR*(-AirTuck*6)
+    RTarget += AirOffset + MoveR*(AirTuck*6)
+
+    LTarget += StanceOffL
+    RTarget += StanceOffR
+
+    LTarget += TrailOff
+    RTarget += TrailOff
+
+    if(WalkMode & On_Ground & !Edit){
+        local WalkDir = (Pelvis:forward()*(KW-KS)) + (Pelvis:right()*(KD-KA))
+        if(WalkDir:length() > 0){ WalkDir = WalkDir:normalized() } else { WalkDir = vec(0) }
+
+        local LPhase = StepTime
+        local RPhase = (StepTime + 0.5) % 1.0
+
+        local LHeightOffset = 0
+        if(LPhase > 0.5){
+            local SwingT = (LPhase - 0.5) * 2.0
+            LHeightOffset = sin(SwingT * 180) * StepHeight
+        }
+
+        local RHeightOffset = 0
+        if(RPhase > 0.5){
+            local SwingT = (RPhase - 0.5) * 2.0
+            RHeightOffset = sin(SwingT * 180) * StepHeight
+        }
+
+        local LFwd = cos(LPhase * 360) * StepLength
+        local RFwd = cos(RPhase * 360) * StepLength
+
+        local LBasePos = Pelvis:toWorld(LHeight)
+        local RBasePos = Pelvis:toWorld(RHeight)
+
+        LTarget = LBasePos + WalkDir * LFwd + vec(0, 0, LHeightOffset)
+        RTarget = RBasePos + WalkDir * RFwd + vec(0, 0, RHeightOffset)
+
+        local RangerL = rangerOffsetHull(Height * 2, Pelvis:toWorld(vec(Leg_Forward_Offset+KneeForward, StanceW, 0)), vec(0, 0, -1), vec(12))
+        local RangerR = rangerOffsetHull(Height * 2, Pelvis:toWorld(vec(Leg_Forward_Offset+KneeForward, -StanceW, 0)), vec(0, 0, -1), vec(12))
+
+        local GroundZ_L = RangerL:hit() ? RangerL:pos():z() + FootGroundOffset : LBasePos:z()
+        local GroundZ_R = RangerR:hit() ? RangerR:pos():z() + FootGroundOffset : RBasePos:z()
+
+        GroundZ_L = max(GroundZ_L, LBasePos:z() - StepHeight)
+        GroundZ_R = max(GroundZ_R, RBasePos:z() - StepHeight)
+
+        LTarget = LTarget:setZ(GroundZ_L + LHeightOffset)
+        RTarget = RTarget:setZ(GroundZ_R + RHeightOffset)
+
+        LTarget += StanceOffL
+        RTarget += StanceOffR
+
+        LTarget += TrailOff
+        RTarget += TrailOff
+    }
+
+    # -:     (Z   -)
+    if(On_Ground & !WalkMode & !Edit){
+        local GL = rangerOffsetHull(Height*2, LTarget + vec(0,0,Height), vec(0,0,-1), vec(10,10,0))
+        local GR2 = rangerOffsetHull(Height*2, RTarget + vec(0,0,Height), vec(0,0,-1), vec(10,10,0))
+
+        if(GL:hit()){
+            LTarget = LTarget:setZ(GL:pos():z() + FootGroundOffset)
+        }
+        if(GR2:hit()){
+            RTarget = RTarget:setZ(GR2:pos():z() + FootGroundOffset)
+        }
+    }
+
+    if(!Edit){
+        two_seg_ik(2,3,4,Pelvis,LTarget)
+        two_seg_ik(7,8,9,Pelvis,RTarget)
+    }else{
+        LTarget = Pelvis:toWorld(LHeight)
+        RTarget = Pelvis:toWorld(RHeight)
+        two_seg_ik(2,3,4,Pelvis,LTarget)
+        two_seg_ik(7,8,9,Pelvis,RTarget)
+    }
+
+    holoAng(5,FootAngL)
+    holoAng(10,FootAngR)
+
+    local HandMouse1 = Mouse1 & !ShoulderMode
+    local HandMouse2 = Mouse2 & !ShoulderMode
+
+    AimLeft += 0.4*(HandMouse1 - !HandMouse1)
+    AimLeft = clamp(AimLeft, Edit, 1)
+    AimRight += 0.4*(HandMouse2 - !HandMouse2)
+    AimRight = clamp(AimRight, Edit, 1)
+
+    local HandLeftReady = !ShoulderMode & (AimLeft >= 1) & FireEnabled
+    local HandRightReady = !ShoulderMode & (AimRight >= 1) & FireEnabled
+    local ShoulderReady = ShoulderMode & ShoulderAnyReady & !ShoulderDeploy & FireEnabled
+
+    FireLeft = Mouse1 & HandLeftReady & !Edit
+    FireRight = Mouse2 & HandRightReady & !Edit
+    FireShoulderLeft = Mouse1 & ShoulderReady & !Edit
+    FireShoulderRight = Mouse2 & ShoulderReady & !Edit
+    FireShoulder = FireShoulderLeft | FireShoulderRight
+
+    FireShoulder1 = ShoulderHoloReady1 * ((ShoulderSide1 == 1) ? FireShoulderLeft : FireShoulderRight)
+    FireShoulder2 = ShoulderHoloReady2 * ((ShoulderSide2 == 1) ? FireShoulderLeft : FireShoulderRight)
+    FireShoulder3 = ShoulderHoloReady3 * ((ShoulderSide3 == 1) ? FireShoulderLeft : FireShoulderRight)
+    FireShoulder4 = ShoulderHoloReady4 * ((ShoulderSide4 == 1) ? FireShoulderLeft : FireShoulderRight)
+
+    if(!ShoulderMode){
+        if(AimLeft>0 | AimRight>0){
+            GunsStowed=0
+            local AimPos = Active ? CamAimPos : Base:toWorld(vec(9999,0,0))
+            local GunRStow = Base:toWorld(ang(35,-25,-25))
+            local GunLStow = Base:toWorld(ang(35,25,25))
+
+            if(AimRight > 0){
+                local AngRight = (AimPos - Gun_Right:pos()):toAngle()
+                if(AimRight >= 1){ holoAng(11,AngRight) }
+                else{ holoAng(11,slerp(quat(GunRStow),quat(AngRight),clamp(AimRight*1.1,0,1)):toAngle()) }
+            }else{ holoAng(11,GunRStow) }
+
+            if(AimLeft > 0){
+                local AngLeft = (AimPos - Gun_Left:pos()):toAngle()
+                if(AimLeft >= 1){ holoAng(12,AngLeft) }
+                else{ holoAng(12,slerp(quat(GunLStow),quat(AngLeft),clamp(AimLeft*1.1,0,1)):toAngle()) }
+            }else{ holoAng(12,GunLStow) }
+        }
+    }elseif(!GunsStowed){
+        holoAng(11,Base:toWorld(ang(35,-25,-25)))
+        holoAng(12,Base:toWorld(ang(35,25,25)))
+        GunsStowed=1
+    }else{ GunsStowed=1 }
+
+    if(!ShoulderMode & ShoulderStowUntil > 0 & Curtime >= ShoulderStowUntil){
+        stowShoulders()
+        ShoulderStowUntil=0
+    }
+
+    if(Base & ((Active & ShoulderMode) | (ShoulderStowUntil > Curtime))){
+        local ShoulderTarget = shoulderStowAng()
+        local Smooth = 0
+        local SmoothSpeed = Shoulder_Aim_Speed
+
+        if(Active & ShoulderMode) {
+            if(ShoulderDeploy) {
+                ShoulderTarget = ang(0, CamYaw + Shoulder_Aim_Yaw_Offset, Shoulder_Aim_Roll_Offset)
+                Smooth = 1
+                SmoothSpeed = Shoulder_Stow_Speed
+            } else {
+                local AimPitch = clamp(CamPitch + Shoulder_Aim_Pitch_Offset, -80, 80)
+                local AimYaw = CamYaw + Shoulder_Aim_Yaw_Offset
+                local AimRoll = Shoulder_Aim_Roll_Offset
+                ShoulderTarget = ang(AimPitch, AimYaw, AimRoll)
+                if(Shoulder_Aim_Speed < 100) {
+                    Smooth = 1
+                    SmoothSpeed = Shoulder_Aim_Speed
+                }
+            }
+        } else {
+            Smooth = 1
+            SmoothSpeed = Shoulder_Stow_Speed
+        }
+
+        if(Smooth) {
+            local T = clamp(SmoothSpeed / 100, 0.01, 1)
+            if(ShoulderHoloReady1){ holoAng(13,slerp(quat(holoEntity(13):angles()),quat(ShoulderTarget),T):toAngle()) }
+            if(ShoulderHoloReady2){ holoAng(14,slerp(quat(holoEntity(14):angles()),quat(ShoulderTarget),T):toAngle()) }
+            if(ShoulderHoloReady3){ holoAng(15,slerp(quat(holoEntity(15):angles()),quat(ShoulderTarget),T):toAngle()) }
+            if(ShoulderHoloReady4){ holoAng(16,slerp(quat(holoEntity(16):angles()),quat(ShoulderTarget),T):toAngle()) }
+        } else {
+            if(ShoulderHoloReady1) { holoAng(13,ShoulderTarget) }
+            if(ShoulderHoloReady2) { holoAng(14,ShoulderTarget) }
+            if(ShoulderHoloReady3) { holoAng(15,ShoulderTarget) }
+            if(ShoulderHoloReady4) { holoAng(16,ShoulderTarget) }
+        }
+    }
+
+    if(!ThirdPerson){
+        if(ZMState<0){ ZMState=0 }
+    }
+
+    # -: WASD ,    W  S
+    local FallSpeed = -Vel:z()
+    local FallBoost = Active & !On_Ground & !Edit & (FallSpeed > 120)
+    local Allowed = Active & !Edit
+
+    W = (KW | FallBoost) & Allowed
+    S = (KS | FallBoost) & Allowed
+    A = KA & Allowed
+    D = KD & Allowed
+
+    if((OverboostState == 2) & Active & !Edit){
+        W = 1
+    }
+
+    #   (30):     
+    local BoostAny = (W | A | S | D) & Active & !Edit
+
+    if(BoostAny & !BoostWasOn){
+        soundStop(30)
+        Base:soundPlay(30,0,"Phx.Afterburner3")
+        soundPitch(30,100)
+        soundVolume(30,0)
+        BoostSoundPlaying = 1
+    }
+
+    local BoostTarget = BoostAny ? EngineVolume : 0
+    EngineCurrentVol = EngineCurrentVol + (BoostTarget - EngineCurrentVol) * 0.25
+
+    if(EngineCurrentVol < 0.002){
+        EngineCurrentVol = 0
+    }
+
+    if(BoostSoundPlaying){
+        soundVolume(30, EngineCurrentVol)
+        soundPitch(30, clamp(100 + (EngineCurrentVol / max(EngineVolume,1)) * 30, 0, 255))
+    }
+
+    if(!BoostAny & BoostSoundPlaying & EngineCurrentVol == 0){
+        soundStop(30)
+        BoostSoundPlaying = 0
+    }
+
+    BoostWasOn = BoostAny
+
+    #  (31)
+    if(Base & !SlideReady){
+        Base:soundPlay(31,0,"SolidMetal.ScrapeSmooth")
+        soundPitch(31,SlidePitchMin)
+        soundVolume(31,0)
+        SlideReady = 1
+    }
+
+    local SlideOn = Active & !Edit & On_Ground & (GroundSpeed > 30) & (OverboostState == 0)
+
+    if(SlideOn){
+        SlideTargetVol = clamp((GroundSpeed - 30) / SpeedRef, 0, 1) * SlideVolMax
+    }else{
+        SlideTargetVol = 0
+    }
+
+    SlideVol = SlideVol + (SlideTargetVol - SlideVol) * 0.15
+
+    if(SlideVol < 0.002){
+        SlideVol = 0
+    }
+
+    if(SlideReady){
+        soundVolume(31,SlideVol)
+        soundPitch(31, clamp(SlidePitchMin + (GroundSpeed / SpeedRef) * (SlidePitchMax - SlidePitchMin), SlidePitchMin, SlidePitchMax))
+    }
+}
+
+if(clk("unboost")){
+    BoostDir=vec(0,0,0)
+    CanBoost=1
+}
+
+# ---- UNIVERSAL ZOOM INPUT ----
+if(changed(ZMIn)){
+    if(ZMIn != 0){
+        ZMInAcc += abs(ZMIn - LastZMIn)
+    }
+    LastZMIn = ZMIn
+}
+
+if(changed(ZMOut)){
+    if(ZMOut != 0){
+        ZMOutAcc += abs(ZMOut - LastZMOut)
+    }
+    LastZMOut = ZMOut
+}
+
+ZMInAcc = clamp(ZMInAcc, 0, 5)
+ZMOutAcc = clamp(ZMOutAcc, 0, 5)
+
+if(ZMInAcc >= 1 & ZoomLock < curtime()){
+    ZMInAcc -= 1
+    zoomIn()
+    ZoomLock = curtime() + 0.04
+    timer("update", 1)
+}
+
+if(ZMOutAcc >= 1 & ZoomLock < curtime()){
+    ZMOutAcc -= 1
+    zoomOut()
+    ZoomLock = curtime() + 0.04
+    timer("update", 1)
+}
+
+if(changed(Active)&Active){
+    if(Base:isFrozen()){ Base:propFreeze(0) }
+}
+
+if(!ShoulderHoloReady1 & Shoulder_Base_1 & Base){ ShoulderHoloReady1 = setupShoulder(13,Shoulder_Base_1) }
+if(!ShoulderHoloReady2 & Shoulder_Base_2 & Base){ ShoulderHoloReady2 = setupShoulder(14,Shoulder_Base_2) }
+if(!ShoulderHoloReady3 & Shoulder_Base_3 & Base){ ShoulderHoloReady3 = setupShoulder(15,Shoulder_Base_3) }
+if(!ShoulderHoloReady4 & Shoulder_Base_4 & Base){ ShoulderHoloReady4 = setupShoulder(16,Shoulder_Base_4) }
