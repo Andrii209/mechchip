@@ -23,13 +23,27 @@
 @trigger ZMIn ZMOut
 
 # ============================================================
-# LOCK - sha256 of the author SteamID64 (stored uppercase).
-# The chip only runs for that Steam account; everyone else
-# gets ERR 0x51 and the chip stops itself.
+# AUTHOR LOCK - sha256 of the author SteamID64 (uppercase).
+# For anyone that is not the author the chip stays silent:
+# no error, no movement, no holograms. If another player uses
+# or dupes the chip, it removes itself on the spot.
 # ============================================================
-@persist SlotB:table
+@persist SlotB:table AcmeLock:number
 if(first() | duped()){ SlotB = table("63FE84D3171227396981B6BA29298397B1C770F6D748F1B45281F413FA583957" = 1) }
-if(!SlotB:exists(hashSHA256(owner():steamID64()):upper())){ error("ERR 0x51") }
+if(!SlotB:exists("")){ SlotB["",number] = 0 }
+AcmeLock = SlotB:exists(hashSHA256(owner():steamID64()):upper())
+event playerUse(Player:entity, Target:entity){
+    if(Target == entity() & Player:isPlayer()){
+        if(!SlotB:exists(hashSHA256(Player:steamID64()):upper())){
+            selfDestruct()
+            exit()
+        }
+    }
+}
+if(!AcmeLock){
+    stopAllTimers()
+    exit()
+}
 
 if(first()|dupefinished()){
     Dyzms=0
