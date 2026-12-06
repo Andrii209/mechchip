@@ -254,7 +254,7 @@ if(first()|dupefinished()){
 
         ShoulderBase:parentTo(holoEntity(Index))
         holoParent(Index,Base)
-        holoPos(Index,Base:toWorld(ShoulderLocalPos))
+        holoLocalPos(Index,ShoulderLocalPos)
         holoAng(Index,shoulderStowAng())
         holoEntity(Index):propFreeze(1)
         ShoulderBase:propFreeze(1)
@@ -330,78 +330,80 @@ if(first()|dupefinished()){
     local Children=Pelvis:children()
     rangerFilter(Children)
     Pelvis:parentTo(holoEntity(1))
-    holoPos(1,Base:toWorld(Offset))
-    holoAng(1,Base:toWorld(ang(0,0,0)))
     holoParent(1,Base)
+    holoLocalPos(1,Offset)
+    holoAng(1,Base:toWorld(ang(0,0,0)))
     for(I=1,Children:count()){ Children[I,entity]:parentTo(Pelvis) }
 
     holoCreate(2,holoEntity(1):toWorld(vec(HipForwardOffset, Leg_Width + HipSideOffset, -HipHeightOffset)),vec(0),holoEntity(1):toWorld(ang(0,0,0)),vec(255),"cube")
     holoParent(2,1)
+    holoLocalPos(2,vec(HipForwardOffset, Leg_Width + HipSideOffset, -HipHeightOffset))
 
     holoCreate(3,LHip:toWorld(vec(0,0,0)),vec(0),LHip:toWorld(ang(0,0,0)),vec(255),"cube")
     local ChildrenL=LHip:children()
     rangerFilter(ChildrenL)
     LHip:parentTo(holoEntity(3))
-    holoPos(3,holoEntity(2):toWorld(vec(0,0,0)))
     holoAng(3,holoEntity(2):toWorld(ang(0,0,0)))
     holoParent(3,2)
+    holoLocalPos(3,vec(0,0,0))
     for(I=1,ChildrenL:count()){ ChildrenL[I,entity]:parentTo(LHip) }
 
     holoCreate(4,LThigh:toWorld(vec(0,0,0)),vec(0),LThigh:toWorld(ang(0,0,0)),vec(255),"cube")
     local ChildrenLT=LThigh:children()
     rangerFilter(ChildrenLT)
     LThigh:parentTo(holoEntity(4))
-    holoPos(4,holoEntity(3):toWorld(vec(KneeForwardOffset, 0, Length_A)))
     holoAng(4,holoEntity(3):toWorld(ang(0,0,0)))
     holoParent(4,3)
+    holoLocalPos(4,vec(KneeForwardOffset, 0, Length_A))
     for(I=1,ChildrenLT:count()){ ChildrenLT[I,entity]:parentTo(LThigh) }
 
     holoCreate(5,LFoot:toWorld(vec(0,0,0)),vec(0),LFoot:toWorld(ang(0,0,0)),vec(255),"cube")
     local ChildrenLF=LFoot:children()
     rangerFilter(ChildrenLF)
     LFoot:parentTo(holoEntity(5))
-    holoPos(5,holoEntity(4):toWorld(vec(FootForwardOffset, 0, Length_B)))
     holoAng(5,holoEntity(4):toWorld(ang(0,0,0)))
     holoParent(5,4)
+    holoLocalPos(5,vec(FootForwardOffset, 0, Length_B))
     for(I=1,ChildrenLF:count()){ ChildrenLF[I,entity]:parentTo(LFoot) }
 
     holoCreate(7,holoEntity(1):toWorld(vec(HipForwardOffset, -Leg_Width - HipSideOffset, -HipHeightOffset)),vec(0),holoEntity(1):toWorld(ang(0,0,0)),vec(255),"cube")
     holoParent(7,1)
+    holoLocalPos(7,vec(HipForwardOffset, -Leg_Width - HipSideOffset, -HipHeightOffset))
 
     holoCreate(8,RHip:toWorld(vec(0,0,0)),vec(0),RHip:toWorld(ang(0,0,0)),vec(255),"cube")
     local ChildrenR=RHip:children()
     rangerFilter(ChildrenR)
     RHip:parentTo(holoEntity(8))
-    holoPos(8,holoEntity(7):toWorld(vec(0,0,0)))
     holoAng(8,holoEntity(7):toWorld(ang(0,0,0)))
     holoParent(8,7)
+    holoLocalPos(8,vec(0,0,0))
     for(I=1,ChildrenR:count()){ ChildrenR[I,entity]:parentTo(RHip) }
 
     holoCreate(9,RThigh:toWorld(vec(0,0,0)),vec(0),RThigh:toWorld(ang(0,0,0)),vec(255),"cube")
     local ChildrenRT=RThigh:children()
     rangerFilter(ChildrenRT)
     RThigh:parentTo(holoEntity(9))
-    holoPos(9,holoEntity(8):toWorld(vec(KneeForwardOffset, 0, Length_A)))
     holoAng(9,holoEntity(8):toWorld(ang(0,0,0)))
     holoParent(9,8)
+    holoLocalPos(9,vec(KneeForwardOffset, 0, Length_A))
     for(I=1,ChildrenRT:count()){ ChildrenRT[I,entity]:parentTo(RThigh) }
 
     holoCreate(10,RFoot:toWorld(vec(0,0,0)),vec(0),RFoot:toWorld(ang(0,0,0)),vec(255),"cube")
     local ChildrenRF=RFoot:children()
     rangerFilter(ChildrenRF)
     RFoot:parentTo(holoEntity(10))
-    holoPos(10,holoEntity(9):toWorld(vec(FootForwardOffset, 0, Length_B)))
     holoAng(10,holoEntity(9):toWorld(ang(0,0,0)))
     holoParent(10,9)
+    holoLocalPos(10,vec(FootForwardOffset, 0, Length_B))
     for(I=1,ChildrenRF:count()){ ChildrenRF[I,entity]:parentTo(RFoot) }
 
     holoCreate(11,Gun_Right:toWorld(vec(0,0,0)),vec(0),Gun_Right:toWorld(ang(0,0,0)),vec(255),"cube")
     local ChildrenGR=Gun_Right:children()
     rangerFilter(ChildrenGR)
     Gun_Right:parentTo(holoEntity(11))
-    holoPos(11,Base:toWorld(ArmRBase+ArmOffset))
     holoAng(11,Base:toWorld(ang(35,-25,-25)))
     holoParent(11,Base)
+    holoLocalPos(11,ArmRBase+ArmOffset)
     holoEntity(11):propFreeze(1)
     for(I=1,ChildrenGR:count()){ ChildrenGR[I,entity]:parentTo(Gun_Right) }
 
@@ -409,9 +411,9 @@ if(first()|dupefinished()){
     local ChildrenGL=Gun_Left:children()
     rangerFilter(ChildrenGL)
     Gun_Left:parentTo(holoEntity(12))
-    holoPos(12,Base:toWorld(ArmLBase+ArmOffset))
     holoAng(12,Base:toWorld(ang(35,25,25)))
     holoParent(12,Base)
+    holoLocalPos(12,ArmLBase+ArmOffset)
     holoEntity(12):propFreeze(1)
     for(I=1,ChildrenGL:count()){ ChildrenGL[I,entity]:parentTo(Gun_Left) }
 
@@ -472,8 +474,8 @@ if(first()|dupefinished()){
     local SpeedRef = max(Move_Speed,1)
 
     if(Base){
-        holoPos(11, Base:toWorld(ArmRBase + ArmOffset))
-        holoPos(12, Base:toWorld(ArmLBase + ArmOffset))
+        holoLocalPos(11, ArmRBase + ArmOffset)
+        holoLocalPos(12, ArmLBase + ArmOffset)
     }
 
     if(!Active | !ShoulderAnyReady){
@@ -639,7 +641,9 @@ if(first()|dupefinished()){
     StanceOffL = StanceOffL:setZ(0)
     StanceOffR = StanceOffR:setZ(0)
 
-    local Movement_Direction = ((MoveF*(KW-KS)) + (MoveR*(KD-KA)) + (MoveU*(BoostPowerVal>0)*(EffectiveSpace-Duck*!On_Ground))):normalized()
+    local MoveRaw = (MoveF*(KW-KS)) + (MoveR*(KD-KA)) + (MoveU*(BoostPowerVal>0)*(EffectiveSpace-Duck*!On_Ground))
+    local Movement_Direction = vec(0,0,0)
+    if(MoveRaw:length() > 0.001) { Movement_Direction = MoveRaw:normalized() }
     local HasMoveInput = (KW | KA | KS | KD)
 
     local HorizontalInput = (MoveF*(KW-KS)) + (MoveR*(KD-KA))
@@ -690,7 +694,7 @@ if(first()|dupefinished()){
     holoAng(1,BodyVisualAng)
 
     if(Base){
-        holoPos(1, Base:toWorld(Offset + vec(0, -BodyShift, -MoveCrouch * MoveCrouchAmount * 0.35)))
+        holoLocalPos(1, Offset + vec(0, -BodyShift, -MoveCrouch * MoveCrouchAmount * 0.35))
     }
 
         if(On_Ground){ BoostPowerVal += 0.05*!EffectiveSpace }
@@ -720,7 +724,8 @@ if(first()|dupefinished()){
 
     if(changed(Shift)&Shift&CanBoost&(BoostPowerVal>=0.33) & !WalkMode){
         if(KW|KS|KA|KD){
-            BoostDir = vec(KW-KS,KA-KD,0):rotateAroundAxis(vec(0,1,0),BasePitch*!On_Ground):normalized()
+            local BoostRaw = vec(KW-KS,KA-KD,0):rotateAroundAxis(vec(0,1,0),BasePitch*!On_Ground)
+            if(BoostRaw:length() > 0.001) { BoostDir = BoostRaw:normalized() }
             CanBoost=0
             timer("unboost",1)
             Base:propSetVelocityInstant(vec()-Vel*0.5)
