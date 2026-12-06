@@ -747,7 +747,29 @@ if(first()|dupefinished()){
     local NewZLean = clamp(ZAng*0.16 + (-VelL:y()*0.0032*((KA|KD))),-15,15)
     local BodyForceAng = ang(CamPitch/(1+On_Ground) + NewXLean, CamYaw, BaseRoll*0.25 + NewZLean)
 
-    Base:applyAngForce((Base:toLocal(BodyForceAng)*45 + Ang_Damping_Force)*Mass)
+    local AngForce = (Base:toLocal(BodyForceAng)*45 + Ang_Damping_Force)*Mass
+
+    local UpV = Base:up()
+    local RightV = Base:right()
+    local FwdV = Base:forward()
+    local Lever = clamp(Base:inertia():length(), 20, 80)
+    local CenterP = Base:massCenter()
+
+    if(AngForce:pitch() != 0){
+        local P = UpV*(AngForce:pitch()*0.5)
+        Base:applyOffsetForce(FwdV*Lever, CenterP + P)
+        Base:applyOffsetForce(FwdV*-Lever, CenterP - P)
+    }
+    if(AngForce:yaw() != 0){
+        local Y = FwdV*(AngForce:yaw()*0.5)
+        Base:applyOffsetForce(RightV*Lever, CenterP + Y)
+        Base:applyOffsetForce(RightV*-Lever, CenterP - Y)
+    }
+    if(AngForce:roll() != 0){
+        local R = RightV*(AngForce:roll()*0.5)
+        Base:applyOffsetForce(UpV*Lever, CenterP + R)
+        Base:applyOffsetForce(UpV*-Lever, CenterP - R)
+    }
 
     local IsMoving = HasMoveInput & On_Ground & WalkMode
     local StepDuration = 0.8
