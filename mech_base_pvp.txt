@@ -3,6 +3,8 @@
 # Camera stays yours; torso and arms follow the locked target only within
 # +/- PvPYawLimit degrees around the body, so looking backwards never drags
 # the torso around. C = shoulder guns, V = walk mode, X = overboost, as before.
+# Self-exclusion: this chip, its parent, the base, the seat and every part
+# attached to them are never picked as a target (a mech never aims at itself).
 @inputs ZMIn ZMOut [CamAng]:angle CamAimPos:vector [Seat Base Pelvis LHip RHip LThigh RThigh LFoot RFoot]:entity
 @inputs [Gun_Right Gun_Left Gun_Right_Ent Gun_Left_Ent]:entity
 @inputs [Shoulder_Base_1 Shoulder_Base_2 Shoulder_Base_3 Shoulder_Base_4]:entity
@@ -29,7 +31,7 @@
 @persist ThighLength ShinLength HipHeightOffset HipSideOffset HipForwardOffset KneeForwardOffset FootForwardOffset
 @persist LegTrail LegTrailTarget LegTrailMax
 @persist MoveCrouch MoveCrouchAmount
-@persist PvPMode PvPValid PvPTargetEnt:entity PvPTargetIndex PvPTargetScan
+@persist PvPMode PvPValid PvPTargetEnt:entity PvPTargetIndex PvPTargetScan PvPOwnIDs:array
 @persist PvPTargetID:string AimYawPvP AimPitchPvP PvPYawLimit PvPAimSpeed
 @trigger ZMIn ZMOut
 
@@ -294,6 +296,7 @@ if(first()|dupefinished()){
     PvPTargetID = ""
     PvPTargetIndex = 0
     PvPTargetScan = 0
+    PvPOwnIDs = array()
     PvPYawLimit = 70
     PvPAimSpeed = 10
     AimYawPvP = 0
@@ -378,6 +381,56 @@ if(first()|dupefinished()){
 
         holoAng(NHipB, HipA:toWorld(ang(atan(-AxisLocal2:x(), AxisLocal2:z()) + acos(HipArg), 180, 0)))
         holoAng(NKnee, HipB:toWorld(ang(acos(KneeArg) + 180, 0, 0)))
+    }
+
+    function void pvpOwnRefresh() {
+        PvPOwnIDs = array()
+        PvPOwnIDs:pushNumber(entity():id())
+
+        local ChipParent = entity():parent()
+        if(ChipParent) { PvPOwnIDs:pushNumber(ChipParent:id()) }
+        if(Base) { PvPOwnIDs:pushNumber(Base:id()) }
+        if(Seat) { PvPOwnIDs:pushNumber(Seat:id()) }
+        if(Pelvis) { PvPOwnIDs:pushNumber(Pelvis:id()) }
+        if(Gun_Right) { PvPOwnIDs:pushNumber(Gun_Right:id()) }
+        if(Gun_Left) { PvPOwnIDs:pushNumber(Gun_Left:id()) }
+        if(Gun_Right_Ent) { PvPOwnIDs:pushNumber(Gun_Right_Ent:id()) }
+        if(Gun_Left_Ent) { PvPOwnIDs:pushNumber(Gun_Left_Ent:id()) }
+        if(Shoulder_Base_1) { PvPOwnIDs:pushNumber(Shoulder_Base_1:id()) }
+        if(Shoulder_Base_2) { PvPOwnIDs:pushNumber(Shoulder_Base_2:id()) }
+        if(Shoulder_Base_3) { PvPOwnIDs:pushNumber(Shoulder_Base_3:id()) }
+        if(Shoulder_Base_4) { PvPOwnIDs:pushNumber(Shoulder_Base_4:id()) }
+
+        local ChipParts = entity():getConnectedEntities()
+        for(I=1,ChipParts:count()) {
+            local Part = ChipParts[I,entity]
+            if(Part) { PvPOwnIDs:pushNumber(Part:id()) }
+        }
+        if(Base) {
+            local BaseParts = Base:getConnectedEntities()
+            for(I=1,BaseParts:count()) {
+                local Part = BaseParts[I,entity]
+                if(Part) { PvPOwnIDs:pushNumber(Part:id()) }
+            }
+        }
+        if(Seat) {
+            local SeatParts = Seat:getConnectedEntities()
+            for(I=1,SeatParts:count()) {
+                local Part = SeatParts[I,entity]
+                if(Part) { PvPOwnIDs:pushNumber(Part:id()) }
+            }
+        }
+    }
+
+    function number pvpIsOwn(C:entity) {
+        if(!C) { return 1 }
+        if(C == entity()) { return 1 }
+        if(PvPOwnIDs:indexOf(C:id()) > 0) { return 1 }
+        local Parent = C:parent()
+        if(Parent) {
+            if(PvPOwnIDs:indexOf(Parent:id()) > 0) { return 1 }
+        }
+        return 0
     }
 
     runOnPlayerConnect(1)
@@ -587,6 +640,7 @@ if(first()|dupefinished()){
     local PvPCycle = changed(MiddleKey) & MiddleKey & Active
     local PvPRescan = PvPCycle | (PvPTargetScan < Curtime)
     if(PvPMode & Active & PvPRescan & findCanQuery()){
+        pvpOwnRefresh()
         local PrevTarget = PvPTargetEnt
         local Found = findByClass("gmod_wire_expression2")
         findSortByDistance(BasePos)
@@ -608,7 +662,9 @@ if(first()|dupefinished()){
                     }
                 }
                 if(C:getName() == "Mech Base PvP"){ SameChip = 1 }
-                if(HasBase | HasDriver | SameChip){ MechList:pushEntity(C) }
+                if(HasBase | HasDriver | SameChip){
+                    if(pvpIsOwn(C) == 0){ MechList:pushEntity(C) }
+                }
             }
         }
         local Count = MechList:count()
@@ -643,7 +699,9 @@ if(first()|dupefinished()){
     # target must still be valid and in range
     if(PvPMode & (PvPTargetEnt != noentity())){
         if(PvPTargetEnt:isValid()){
-            if((PvPTargetEnt:pos() - BasePos):length() < 8000){ PvPValid = 1 }
+            if(pvpIsOwn(PvPTargetEnt) == 0){
+                if((PvPTargetEnt:pos() - BasePos):length() < 8000){ PvPValid = 1 }
+            }
         }
         if(!PvPValid){
             PvPTargetEnt = noentity()
