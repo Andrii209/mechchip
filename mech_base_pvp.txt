@@ -648,21 +648,7 @@ if(first()|dupefinished()){
         for(I=1,Found){
             local C = findResult(I)
             if(C:isValid() & (C != entity())){
-                local HasBase = 0
-                local HasDriver = 0
-                local SameChip = 0
-                local Par = C:parent()
-                if(Par){
-                    if(Par:isValid()){ HasBase = 1 }
-                }
-                if(C:isVehicle()){
-                    local Drv = C:driver()
-                    if(Drv){
-                        if(Drv:isValid()){ HasDriver = 1 }
-                    }
-                }
-                if(C:getName() == "Mech Base PvP"){ SameChip = 1 }
-                if(HasBase | HasDriver | SameChip){
+                if(C:getName() == "Mech Base PvP"){
                     if(pvpIsOwn(C) == 0){ MechList:pushEntity(C) }
                 }
             }
@@ -713,7 +699,7 @@ if(first()|dupefinished()){
     # aim point: chest of the target (its base prop when parented)
     local PvPAimPos = CamAimPos
     if(PvPValid){
-        PvPAimPos = PvPTargetEnt:pos() + vec(0,0,20)
+        PvPAimPos = PvPTargetEnt:pos() + vec(0,0,80)
         local Par = PvPTargetEnt:parent()
         if(Par){
             if(Par:isValid()){ PvPAimPos = Par:boxCenterW() + vec(0,0,40) }
